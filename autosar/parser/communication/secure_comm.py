@@ -57,7 +57,7 @@ class SecureCommunicationFreshnessPropsParser(
     def _parse_freshness_value_tx_length(self, xml_element: Element) -> int | None:
         return self._parse_int_node(xml_element)
 
-    @handler('USE_FRESHNESS_TIMESTAMP')
+    @handler('USE-FRESHNESS-TIMESTAMP')
     def _parse_use_freshness_timestamp(self, xml_element: Element) -> bool | None:
         return self._parse_boolean_node(xml_element)
 
