@@ -29,6 +29,16 @@ class EndToEndTransformationDescriptionParser(
             raise ValueError
         return name
 
+    @handler(
+        'E-2-E-PROFILE-COMPATIBILITY-PROPS-REF',
+        param='e2e_profile_compatibility_props_ref',
+        required=True,
+    )
+    def _parse_e2e_profile_compatibility_props(self, xml_element: Element) -> str:
+        if (ref := self._parse_text_node(xml_element)) is None:
+            raise ValueError
+        return ref
+
     @handler('DATA-ID-MODE')
     def _parse_data_id_mode(self, xml_element: Element) -> DataIdModeEnum | None:
         return self._parse_enum_node(xml_element, DataIdModeEnum)
@@ -52,10 +62,6 @@ class EndToEndTransformationDescriptionParser(
     @handler('CLEAR-FROM-VALID-TO-INVALID')
     def _parse_clear_from_valid_to_invalid(self, xml_element: Element) -> bool | None:
         return self._parse_boolean_node(xml_element)
-
-    @handler('E-2-E-PROFILE-COMPATIBILITY-PROPS-REF', param='e2e_profile_compatibility_props_ref')
-    def _parse_e2e_profile_compatibility_props(self, xml_element: Element) -> str | None:
-        return self._parse_text_node(xml_element)
 
     @handler('MAX-DELTA-COUNTER')
     def _parse_max_delta_counter(self, xml_element: Element) -> int | None:

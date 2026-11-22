@@ -35,6 +35,8 @@ class BetterPackageParser(IdentifiableParser[Package]):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.found_systems: list[System] = []
+        self.not_implemented_elements: set[str] = set()
+        self.unknown_elements: set[str] = set()
 
     @handler('AR-PACKAGES', param='packages')
     @multiple_with_check
@@ -42,6 +44,8 @@ class BetterPackageParser(IdentifiableParser[Package]):
         pp = BetterPackageParser()
         package = pp.parse_element(xml_element)
         self.found_systems.extend(pp.found_systems)
+        self.not_implemented_elements.update(pp.not_implemented_elements)
+        self.unknown_elements.update(pp.unknown_elements)
         return package
 
     @handler('ELEMENTS')
@@ -64,6 +68,8 @@ class BetterPackageParser(IdentifiableParser[Package]):
             self._logger.warning(f'Parser not implemented for element subclasses {self._tag_list(not_implemented)}')
         if len(unexpected) > 0:
             self._logger.warning(f'Unexpected tags in {xml_element.tag}: {self._tag_list(unexpected)}')
+        self.not_implemented_elements.update(not_implemented)
+        self.unknown_elements.update(unexpected)
         return elements
 
     @not_implemented_handler('REFERENCE-BASES')

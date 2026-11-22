@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 from xml.etree.ElementTree import Element, ElementTree
 
@@ -9,23 +10,32 @@ from autosar.parser.package_parser import BetterPackageParser
 from autosar.top_level import Autosar
 from autosar.workspace import get_xml_namespace, remove_namespace
 
+logger = logging.getLogger(__name__)
+
 
 def model_from_xml(xml_root: Element) -> Autosar:
     def parse_package(ar_package: Element) -> Package | None:
         pp = BetterPackageParser()
         package = pp.parse_element(ar_package)
         found_systems.extend(pp.found_systems)
+        nie.update(pp.not_implemented_elements)
+        uke.update(pp.unknown_elements)
         return package
 
     ad_parser = AdminDataParser()
     admin_data = ad_parser.parse_element(xml_root.find('ADMIN-DATA'))
     ar_packages = xml_root.findall('AR-PACKAGES/AR-PACKAGE')
     found_systems: list[System] = []
-    return Autosar(
+    nie: set[str] = set()
+    uke: set[str] = set()
+    model = Autosar(
         packages=filter(not_none, map(parse_package, ar_packages)),
         admin_data=admin_data,
         systems=found_systems,
     )
+    logger.debug(f'Not implemented elements: {(nie or None)!r}')
+    logger.debug(f'Unknown elements: {(uke or None)!r}')
+    return model
 
 
 def read_model_xml(xml_file: Path) -> Autosar:

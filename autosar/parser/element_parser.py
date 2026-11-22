@@ -4,6 +4,7 @@ from autosar.model.element import Element as ArElement
 from autosar.parser.collection_parser import CollectionParser
 from autosar.parser.communication.can_tp import CanTpConfigParser
 from autosar.parser.communication.do_ip import DoIpTpConfigParser
+from autosar.parser.communication.e2e_wrapper import EndToEndProtectionSetParser
 from autosar.parser.communication.ethernet import (
     SocketConnectionIPduIdentifierSetParser,
     ServiceInstanceCollectionSetParser,
@@ -67,6 +68,7 @@ from autosar.parser.topology.tcp_ip_props import EthTcpIpPropsParser
 from autosar.parser.transformation import (
     DataTransformationSetParser,
     TransformationPropsSetParser,
+    E2EProfileCompatibilityPropsParser,
     TlvDataIdDefinitionSetParser,
 )
 from autosar.parser.value_spec_parser import ConstantSpecificationParser
@@ -106,6 +108,7 @@ class ElementParserSelector(ParserSelector[E]):
         'I-SIGNAL-I-PDU-GROUP': ISignalIPduGroupParser,
         'PDUR-I-PDU-GROUP': PdurIPduGroupParser,
         'GENERAL-PURPOSE-CONNECTION': GeneralPurposeConnectionParser,
+        'END-TO-END-PROTECTION-SET': EndToEndProtectionSetParser,
         'SOCKET-CONNECTION-IPDU-IDENTIFIER-SET': SocketConnectionIPduIdentifierSetParser,
         'SERVICE-INSTANCE-COLLECTION-SET': ServiceInstanceCollectionSetParser,
         'SOMEIP-SD-CLIENT-SERVICE-INSTANCE-CONFIG': SomeIpSdClientServiceInstanceConfigParser,
@@ -130,6 +133,7 @@ class ElementParserSelector(ParserSelector[E]):
         'SOMEIP-TP-CONFIG': SomeIpTpConfigParser,
         'DATA-TRANSFORMATION-SET': DataTransformationSetParser,
         'TRANSFORMATION-PROPS-SET': TransformationPropsSetParser,
+        'E-2-E-PROFILE-COMPATIBILITY-PROPS': E2EProfileCompatibilityPropsParser,
         'TLV-DATA-ID-DEFINITION-SET': TlvDataIdDefinitionSetParser,
         'COLLECTION': CollectionParser,
         'CONSTANT-SPECIFICATION': ConstantSpecificationParser,

@@ -1,5 +1,6 @@
 from typing import Iterable
 
+from autosar.model.element import Element
 from autosar.model.enums import DataIdModeEnum, EndToEndProfileBehaviorEnum
 from autosar.model.transformation.signal import (
     TransformationISignalPropsContent,
@@ -36,13 +37,13 @@ class EndToEndTransformationDescription(AbstractTransformationDescription):
     def __init__(
             self,
             profile_name: str,
+            e2e_profile_compatibility_props_ref: str | None = None,
             data_id_mode: DataIdModeEnum | None = None,
             counter_offset: int | None = None,
             crc_offset: int | None = None,
             data_id_nibble_offset: int | None = None,
             offset: int | None = None,
             clear_from_valid_to_invalid: bool | None = None,
-            e2e_profile_compatibility_props_ref: str | None = None,
             max_delta_counter: int | None = None,
             max_error_state_init: int | None = None,
             max_error_state_invalid: int | None = None,
@@ -61,13 +62,13 @@ class EndToEndTransformationDescription(AbstractTransformationDescription):
     ):
         super().__init__(*args, **kwargs)
         self.profile_name = profile_name
+        self.e2e_profile_compatibility_props_ref = e2e_profile_compatibility_props_ref
         self.data_id_mode = data_id_mode
         self.counter_offset = counter_offset
         self.crc_offset = crc_offset
         self.data_id_nibble_offset = data_id_nibble_offset
         self.offset = offset
         self.clear_from_valid_to_invalid = clear_from_valid_to_invalid
-        self.e2e_profile_compatibility_props_ref = e2e_profile_compatibility_props_ref
         self.max_delta_counter = max_delta_counter
         self.max_error_state_init = max_error_state_init
         self.max_error_state_invalid = max_error_state_invalid
@@ -82,3 +83,15 @@ class EndToEndTransformationDescription(AbstractTransformationDescription):
         self.window_size_init = window_size_init
         self.window_size_invalid = window_size_invalid
         self.window_size_valid = window_size_valid
+
+
+class E2EProfileCompatibilityProps(Element):
+    def __init__(
+            self,
+            transit_to_invalid_extended: bool,
+            combined_no_data_init_count: bool | None = None,
+            *args, **kwargs,
+    ):
+        super().__init__(*args, **kwargs)
+        self.transit_to_invalid_extended = transit_to_invalid_extended
+        self.combined_no_data_init_count = combined_no_data_init_count
