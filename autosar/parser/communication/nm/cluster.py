@@ -5,6 +5,7 @@ from autosar.model.communication.can import CanNmCluster
 from autosar.model.communication.ethernet.udp_nm import UdpNmCluster
 from autosar.model.communication.flexray import FlexrayNmCluster
 from autosar.model.communication.j1939 import J1939NmCluster
+from autosar.model.communication.lin import LinNmCluster
 from autosar.model.communication.nm import AnyNmNode, NmCluster
 from autosar.parser.communication.nm.node import NmNodeParserSelector
 from autosar.parser.identifiable import IdentifiableParser
@@ -225,10 +226,15 @@ class J1939NmClusterParser(NmClusterParser[J1939NmCluster]):
         return self._parse_boolean_node(xml_element)
 
 
+class LinNmClusterParser(NmClusterParser[LinNmCluster]):
+    _returned_type = LinNmCluster
+
+
 class NmClusterParserSelector(ParserSelector[C]):
     _tag_map = {
         'CAN-NM-CLUSTER': CanNmClusterParser,
         'FLEXRAY-NM-CLUSTER': FlexrayNmClusterParser,
         'UDP-NM-CLUSTER': UdpNmClusterParser,
         'J-1939-NM-CLUSTER': J1939NmClusterParser,
+        'LIN-NM-CLUSTER': LinNmClusterParser,
     }

@@ -1,6 +1,7 @@
 from typing import Iterable
 
 from autosar.model.communication.frame import Frame
+from autosar.model.communication.nm import NmCluster
 
 
 class LinEventTriggeredFrame(Frame):
@@ -26,4 +27,8 @@ class LinSporadicFrame(Frame):
 
 
 class LinUnconditionalFrame(Frame):
+    pass
+
+
+class LinNmCluster(NmCluster):
     pass

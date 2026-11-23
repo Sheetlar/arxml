@@ -36,6 +36,12 @@ class J1939NmNode(NmNode):
         self.j1939_node_ref = j1939_node_ref
         self.node_name = node_name
 
+    @property
+    def tx_nm_pdu_ref(self) -> str | None:
+        if len(self.tx_nm_pdu_refs) == 0:
+            return None
+        return self.tx_nm_pdu_refs[0]
+
 
 class J1939NmCluster(NmCluster[J1939NmNode]):
     def __init__(

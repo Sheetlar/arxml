@@ -19,6 +19,12 @@ class UdpNmNode(NmNode):
         self.nm_msg_cycle_offset = nm_msg_cycle_offset
         self.all_nm_messages_keep_awake = all_nm_messages_keep_awake
 
+    @property
+    def tx_nm_pdu_ref(self) -> str | None:
+        if len(self.tx_nm_pdu_refs) == 0:
+            return None
+        return self.tx_nm_pdu_refs[0]
+
 
 class UdpNmCluster(NmCluster[UdpNmNode]):
     def __init__(

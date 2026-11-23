@@ -192,6 +192,12 @@ class CanNmNode(NmNode):
         self.nm_msg_cycle_offset = nm_msg_cycle_offset
         self.nm_msg_reduced_time = nm_msg_reduced_time
 
+    @property
+    def tx_nm_pdu_ref(self) -> str | None:
+        if len(self.tx_nm_pdu_refs) == 0:
+            return None
+        return self.tx_nm_pdu_refs[0]
+
 
 class CanNmCluster(NmCluster[CanNmNode]):
     def __init__(
