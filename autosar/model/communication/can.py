@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Iterable
 
 from autosar.misc import filter_none
@@ -13,6 +13,7 @@ from autosar.model.enums import (
     NetworkTargetAddressType,
     CanTpChannelModeType,
 )
+from autosar.model.communication.nm import BusspecificNmEcu, NmNode, NmCluster, NmClusterCoupling
 from autosar.model.communication.tp import TpConnection, TpConfig
 
 
@@ -167,3 +168,69 @@ class CanTpConfig(TpConfig):
         yield from self.tp_channels
         yield from filter_none(c.ident for c in self.tp_connections)
         yield from self.tp_nodes
+
+
+@dataclass(repr=False)
+class CanNmEcu(BusspecificNmEcu):
+    pass
+
+
+class CanNmNode(NmNode):
+    def __init__(
+            self,
+            all_nm_messages_keep_awake: bool | None = None,
+            nm_car_wake_up_filter_enabled: bool | None = None,
+            nm_car_wake_up_rx_enabled: bool | None = None,
+            nm_msg_cycle_offset: float | None = None,
+            nm_msg_reduced_time: float | None = None,
+            *args, **kwargs,
+    ):
+        super().__init__(*args, **kwargs)
+        self.all_nm_messages_keep_awake = all_nm_messages_keep_awake
+        self.nm_car_wake_up_filter_enabled = nm_car_wake_up_filter_enabled
+        self.nm_car_wake_up_rx_enabled = nm_car_wake_up_rx_enabled
+        self.nm_msg_cycle_offset = nm_msg_cycle_offset
+        self.nm_msg_reduced_time = nm_msg_reduced_time
+
+
+class CanNmCluster(NmCluster[CanNmNode]):
+    def __init__(
+            self,
+            nm_busload_reduction_active: bool | None = None,
+            nm_immediate_nm_transmissions: int | None = None,
+            nm_message_timeout_time: float | None = None,
+            nm_msg_cycle_time: float | None = None,
+            nm_network_timeout: float | None = None,
+            nm_remote_sleep_indication_time: float | None = None,
+            nm_repeat_message_time: float | None = None,
+            nm_wait_bus_sleep_time: float | None = None,
+            nm_car_wake_up_bit_position: int | None = None,
+            nm_car_wake_up_filter_node_id: int | None = None,
+            nm_cbv_position: int | None = None,
+            nm_nid_position: int | None = None,
+            nm_immediate_nm_cycle_time: float | None = None,
+            nm_pn_handle_multiple_network_requests: bool | None = None,
+            *args, **kwargs,
+    ):
+        super().__init__(*args, **kwargs)
+        self.nm_busload_reduction_active = nm_busload_reduction_active
+        self.nm_immediate_nm_transmissions = nm_immediate_nm_transmissions
+        self.nm_message_timeout_time = nm_message_timeout_time
+        self.nm_msg_cycle_time = nm_msg_cycle_time
+        self.nm_network_timeout = nm_network_timeout
+        self.nm_remote_sleep_indication_time = nm_remote_sleep_indication_time
+        self.nm_repeat_message_time = nm_repeat_message_time
+        self.nm_wait_bus_sleep_time = nm_wait_bus_sleep_time
+        self.nm_car_wake_up_bit_position = nm_car_wake_up_bit_position
+        self.nm_car_wake_up_filter_node_id = nm_car_wake_up_filter_node_id
+        self.nm_cbv_position = nm_cbv_position
+        self.nm_nid_position = nm_nid_position
+        self.nm_immediate_nm_cycle_time = nm_immediate_nm_cycle_time
+        self.nm_pn_handle_multiple_network_requests = nm_pn_handle_multiple_network_requests
+
+
+@dataclass(repr=False)
+class CanNmClusterCoupling(NmClusterCoupling):
+    nm_busload_reduction_enabled: bool
+    nm_immediate_restart_enabled: bool
+    coupled_cluster_refs: list[str] = field(default_factory=list)

@@ -351,3 +351,35 @@ class CanTpAddressingFormatType(ArEnum):
 class NetworkTargetAddressType(ArEnum):
     FUNCTIONAL = auto()
     PHYSICAL = auto()
+
+
+class NmCoordinatorRoleEnum(ArEnum):
+    ACTIVE = auto()
+    PASSIVE = auto()
+
+
+class NmVariantEnum(ArEnum):
+    NONE = auto()
+    LIGHT = auto()
+    PASSIVE = auto()
+    FULL = auto()
+    SLAVE_ACTIVE = auto()
+    SLAVE_PASSIVE = auto()
+
+
+class FlexrayNmScheduleVariant(ArEnum):
+    SCHEDULE_VARIANT_1 = auto()
+    SCHEDULE_VARIANT_2 = auto()
+    SCHEDULE_VARIANT_3 = auto()
+    SCHEDULE_VARIANT_4 = auto()
+    SCHEDULE_VARIANT_5 = auto()
+    SCHEDULE_VARIANT_6 = auto()
+    SCHEDULE_VARIANT_7 = auto()
+
+
+class J1939NmAddressConfigurationCapabilityEnum(ArEnum):
+    J1939_NM_NCA = 'J-1939-NM--NCA'
+    J1939_NM_SVCA = 'J-1939-NM--SVCA'
+    J1939_NM_SCA = 'J-1939-NM--SCA'
+    J1939_NM_CCA = 'J-1939-NM--CCA'
+    J1939_NM_AAC = 'J-1939-NM--AAC'

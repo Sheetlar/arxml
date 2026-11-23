@@ -26,6 +26,7 @@ from autosar.parser.communication.frame import (
     LinSporadicFrameParser,
     LinUnconditionalFrameParser,
 )
+from autosar.parser.communication.nm import NmConfigParser
 from autosar.parser.communication.pdu import (
     GeneralPurposePduParser,
     NmPduParser,
@@ -131,6 +132,7 @@ class ElementParserSelector(ParserSelector[E]):
         'DO-IP-TP-CONFIG': DoIpTpConfigParser,
         'ETH-TP-CONFIG': EthTpConfigParser,
         'SOMEIP-TP-CONFIG': SomeIpTpConfigParser,
+        'NM-CONFIG': NmConfigParser,
         'DATA-TRANSFORMATION-SET': DataTransformationSetParser,
         'TRANSFORMATION-PROPS-SET': TransformationPropsSetParser,
         'E-2-E-PROFILE-COMPATIBILITY-PROPS': E2EProfileCompatibilityPropsParser,
