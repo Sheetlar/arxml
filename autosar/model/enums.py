@@ -206,6 +206,17 @@ class EthernetSwitchVlanEgressTaggingEnum(ArEnum):
     SENT_UNTAGGED = auto()
 
 
+class SwitchMacAddressLearningEnum(ArEnum):
+    SHARED_VLAN_LEARNING = auto()
+    INDEPENDENT_VLAN_LEARNING = auto()
+
+
+class CouplingElementEnum(ArEnum):
+    HUB = auto()
+    ROUTER = auto()
+    SWITCH = auto()
+
+
 class CouplingPortRoleEnum(ArEnum):
     HOST_PORT = auto()
     UP_LINK_PORT = auto()

@@ -64,6 +64,7 @@ from autosar.parser.parser_base import ParserSelector
 from autosar.parser.system.system_parser import SystemParser
 from autosar.parser.topology.clusters import EthernetClusterParser, CanClusterParser
 from autosar.parser.topology.ecu_parser import EcuInstanceParser
+from autosar.parser.topology.ethernet.coupling_port import CouplingElementParser
 from autosar.parser.topology.gateway import GatewayParser
 from autosar.parser.topology.tcp_ip_props import EthTcpIpPropsParser
 from autosar.parser.transformation import (
@@ -82,6 +83,7 @@ class ElementParserSelector(ParserSelector[E]):
         'SYSTEM': SystemParser,
         'CAN-CLUSTER': CanClusterParser,
         'ETHERNET-CLUSTER': EthernetClusterParser,
+        'COUPLING-ELEMENT': CouplingElementParser,
         'ECU-INSTANCE': EcuInstanceParser,
         'ETH-TCP-IP-PROPS': EthTcpIpPropsParser,
         'GATEWAY': GatewayParser,

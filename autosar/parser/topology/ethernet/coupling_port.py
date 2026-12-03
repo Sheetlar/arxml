@@ -8,6 +8,8 @@ from autosar.model.enums import (
     EthernetMacLayerTypeEnum,
     EthernetPhysicalLayerTypeEnum,
     EthernetSwitchVlanIngressTagEnum,
+    CouplingElementEnum,
+    SwitchMacAddressLearningEnum,
 )
 from autosar.model.topology.ethernet import (
     CouplingPortDetails,
@@ -18,10 +20,12 @@ from autosar.model.topology.ethernet import (
     PlcaProps,
     CouplingPort,
     CouplingPortConnection,
+    CouplingElement,
 )
 from autosar.parser.identifiable import IdentifiableParser
 from autosar.parser.parser_base import (
     handler,
+    not_implemented_handler,
     multiple_with_check,
     ref_variation,
     BasicParser,
@@ -197,3 +201,42 @@ class CouplingPortConnectionParser(BasicParser[CouplingPortConnection]):
     @handler('PLCA-TRANSMIT-OPPORTUNITY-TIMER')
     def _parse_plca_transmit_opportunity_timer(self, xml_element: Element) -> int | None:
         return self._parse_int_node(xml_element)
+
+
+class CouplingElementParser(IdentifiableParser[CouplingElement]):
+    _returned_type = CouplingElement
+
+    @handler('COMMUNICATION-CLUSTER-REF', required=True)
+    def _parse_communication_cluster(self, xml_element: Element) -> str:
+        if (ref := self._parse_text_node(xml_element)) is None:
+            raise ValueError
+        return ref
+
+    @handler('COUPLING-TYPE', required=True)
+    def _parse_coupling_type(self, xml_element: Element) -> CouplingElementEnum:
+        if (t := self._parse_enum_node(xml_element, CouplingElementEnum)) is None:
+            raise ValueError
+        return t
+
+    @handler('SWITCH-MAC-ADDRESS-LEARNING-MODE')
+    def _parse_switch_mac_address_learning_mode(self, xml_element: Element) -> SwitchMacAddressLearningEnum | None:
+        return self._parse_enum_node(xml_element, SwitchMacAddressLearningEnum)
+
+    @handler('ECU-INSTANCE-REF')
+    def _parse_ecu_instance(self, xml_element: Element) -> str | None:
+        return self._parse_text_node(xml_element)
+
+    @handler('COUPLING-PORTS')
+    @multiple_with_check
+    def _parse_coupling_port(self, xml_element: Element) -> CouplingPort | None:
+        parser = CouplingPortParser()
+        return parser.parse_element(xml_element)
+
+    @not_implemented_handler('COUPLING-ELEMENT-DETAILS', 'COUPLING-ELEMENT-DETAILSS')
+    def _parse_coupling_element_details(self, xml_element: Element):
+        ...
+
+    @handler('FIREWALL-RULE-REFS')
+    @multiple_with_check
+    def _parse_firewall_rule(self, xml_element: Element) -> str | None:
+        return self._parse_text_node(xml_element)

@@ -3,7 +3,12 @@ from typing import TypeVar, Iterable
 
 from autosar.model.ar_object import ArObject, ArObjectWithParent
 from autosar.model.base import Identifiable, Referrable, Describable
+from autosar.model.communication.ethernet.endpoint import NetworkEndpoint
+from autosar.model.communication.ethernet.socket import SoAdConfig
+from autosar.model.element import Element
 from autosar.model.enums import (
+    CouplingElementEnum,
+    SwitchMacAddressLearningEnum,
     CouplingPortRoleEnum,
     CouplingPortRatePolicyActionEnum,
     EthernetConnectionNegotiationEnum,
@@ -16,8 +21,6 @@ from autosar.model.enums import (
     EthernetCouplingPortPreemptionEnum,
     EthernetCouplingPortSchedulerEnum,
 )
-from autosar.model.communication.ethernet.endpoint import NetworkEndpoint
-from autosar.model.communication.ethernet.socket import SoAdConfig
 from autosar.model.topology.abstract import (
     CommunicationControllerContent,
     CommunicationController,
@@ -330,6 +333,28 @@ class CouplingPort(Identifiable):
             yield from self.coupling_port_details.coupling_port_structural_elements
             yield from self.coupling_port_details.ethernet_priority_regenerations
             yield from self.coupling_port_details.ethernet_traffic_class_assignments
+
+
+class CouplingElement(Element):
+    def __init__(
+            self,
+            communication_cluster_ref: str,
+            coupling_type: CouplingElementEnum,
+            switch_mac_address_learning_mode: SwitchMacAddressLearningEnum | None = None,
+            ecu_instance_ref: str | None = None,
+            coupling_ports: Iterable[CouplingPort] | None = None,
+            coupling_element_details: Iterable | None = None,  # TODO: Implement
+            firewall_rule_refs: Iterable[str] | None = None,
+            *args, **kwargs,
+    ):
+        super().__init__(*args, **kwargs)
+        self.communication_cluster_ref = communication_cluster_ref
+        self.coupling_type = coupling_type
+        self.switch_mac_address_learning_mode = switch_mac_address_learning_mode
+        self.ecu_instance_ref = ecu_instance_ref
+        self.coupling_ports = self._set_parent(coupling_ports)
+        self.coupling_element_details = self._set_parent(coupling_element_details)
+        self.firewall_rule_refs = self.eval_children(firewall_rule_refs)
 
 
 @dataclass(repr=False)
