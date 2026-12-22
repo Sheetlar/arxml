@@ -60,6 +60,7 @@ from autosar.parser.communication.signal import (
     SystemSignalParser,
     SystemSignalGroupParser,
 )
+from autosar.parser.global_time.domain import GlobalTimeDomainParser
 from autosar.parser.parser_base import ParserSelector
 from autosar.parser.system.system_parser import SystemParser
 from autosar.parser.topology.clusters import EthernetClusterParser, CanClusterParser
@@ -141,4 +142,5 @@ class ElementParserSelector(ParserSelector[E]):
         'TLV-DATA-ID-DEFINITION-SET': TlvDataIdDefinitionSetParser,
         'COLLECTION': CollectionParser,
         'CONSTANT-SPECIFICATION': ConstantSpecificationParser,
+        'GLOBAL-TIME-DOMAIN': GlobalTimeDomainParser,
     }

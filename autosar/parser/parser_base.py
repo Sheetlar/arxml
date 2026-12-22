@@ -817,7 +817,7 @@ class BetterParser(BaseParser, ABC):
             self._not_implemented.add(xml_element.tag)
             return None
         try:
-            result = element_handler(self, xml_element)
+            result = element_handler(self, xml_element)  # type: ignore[argument-list, bad-argument-type]
         except ValueError:
             self._invalid.add(xml_element.tag)
             return None
@@ -863,6 +863,7 @@ class BetterParser(BaseParser, ABC):
 
 C = TypeVar('C', bound=ArObject)
 V = TypeVar('V', bound=ArObject)
+P = TypeVar('P', bound=BetterParser)
 
 
 class ParserSelector(BetterParser, Generic[C]):
@@ -873,7 +874,7 @@ class ParserSelector(BetterParser, Generic[C]):
         - NameError if an unexpected tag (neither implemented nor not) is encountered
     """
     _not_implemented: set[str] = set()
-    _tag_map: dict[str, type[BetterParser]]
+    _tag_map: dict[str, type[P]]  # type: ignore[type-hints]
 
     def __init__(
             self,

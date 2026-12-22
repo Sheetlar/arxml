@@ -3,8 +3,7 @@ from typing import TypeVar
 
 
 class ArEnum(StrEnum):
-    # noinspection PyMethodParameters
-    def _generate_next_value_(name, start, count, last_values):
+    def _generate_next_value_(name, start, count, last_values):  # type: ignore[method-overriding, method-parameters]
         return name.removeprefix('_').replace('_', '-').upper()
 
 
@@ -394,3 +393,38 @@ class J1939NmAddressConfigurationCapabilityEnum(ArEnum):
     J1939_NM_SCA = 'J-1939-NM--SCA'
     J1939_NM_CCA = 'J-1939-NM--CCA'
     J1939_NM_AAC = 'J-1939-NM--AAC'
+
+
+class EthGlobalTimeMessageFormatEnum(ArEnum):
+    IEEE802_1AS = auto()
+    IEEE802_1AS_AUTOSAR = auto()
+
+
+class GlobalTimePortRoleEnum(ArEnum):
+    TIME_SLAVE = auto()
+    TIME_MASTER = auto()
+    DYNAMIC = auto()
+
+
+class GlobalTimeCrcSupportEnum(ArEnum):
+    CRC_NOT_SUPPORTED = auto()
+    CRC_SUPPORTED = auto()
+
+
+class GlobalTimeCrcValidationEnum(ArEnum):
+    CRC_IGNORED = auto()
+    CRC_NOT_VALIDATED = auto()
+    CRC_VALIDATED = auto()
+    CRC_OPTIONAL = auto()
+
+
+class GlobalTimeIcvSupportEnum(ArEnum):
+    ICV_SUPPORTED = auto()
+    ICV_NOT_SUPPORTED = auto()
+
+
+class GlobalTimeIcvVerificationEnum(ArEnum):
+    ICV_VERIFIED = auto()
+    ICV_NOT_VERIFIED = auto()
+    ICV_IGNORED = auto()
+    ICV_OPTIONAL = auto()
