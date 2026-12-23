@@ -2,10 +2,12 @@ import logging
 import sys
 from abc import ABC
 from enum import StrEnum
-from typing import Iterable, Any, Mapping, TypeVar, Sequence, Collection
+from typing import Iterable, Any, Mapping, TypeVar, Sequence, Collection, Callable
 
 Tk = TypeVar('Tk')
 Tv = TypeVar('Tv')
+E = TypeVar('E', bound=StrEnum)
+T = TypeVar('T')
 
 
 class HasRepr(ABC):
@@ -159,8 +161,7 @@ class RawStrEnum(StrEnum):
     Same to StrEnum, but auto() values are not lower-cased
     """
 
-    # noinspection PyMethodParameters
-    def _generate_next_value_(name, start, count, last_values):
+    def _generate_next_value_(name, start, count, last_values):  # type: ignore[method-overriding, method-parameters]
         return name
 
 
@@ -170,3 +171,34 @@ class NoAttr:
 
 class Skip:
     pass
+
+
+def to_enum(
+        value: str | None,
+        enum_type: type[E],
+        *,
+        callback_none: Callable[[], None] | None = None,
+        callback_error: Callable[[], None] | None = None,
+) -> E | str | None:
+    if value is None:
+        if callback_none is not None:
+            callback_none()
+        return None
+    try:
+        return enum_type(value)
+    except ValueError:
+        if callback_error is not None:
+            callback_error()
+        return value
+
+
+def force_not_none(value: T | None) -> T:
+    if value is None:
+        raise ValueError
+    return value
+
+
+def force_type(value: Any, t: type[T]) -> T:
+    if not isinstance(value, t):
+        raise TypeError
+    return value

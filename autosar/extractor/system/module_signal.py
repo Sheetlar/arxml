@@ -13,8 +13,9 @@ from autosar.extractor.conversion import (
 )
 from autosar.extractor.data import Signal, DataType, Unit
 from autosar.extractor.system.extractor_base import AbstractExtractor, ArxmlExtractionError
+from autosar.misc import force_not_none as fnn, force_type as ft
 from autosar.model.compu import CompuScaleRationalFormula, CompuScaleConstantContents
-from autosar.model.datatype import SwBaseType, CompuMethod, Unit as ArUnit
+from autosar.model.datatype import SwBaseType, CompuMethod, Unit as ArUnit, BaseTypeEncoding
 from autosar.model.communication.signal import ISignal, SystemSignal, ISignalGroup
 
 
@@ -60,23 +61,23 @@ class SignalExtractionModule(AbstractExtractor, ABC):
             ))
 
     def _extract_simple_signal(self, signal: ISignal):
-        system_signal: SystemSignal = self._find(signal.system_signal_ref)
-        net_props = signal.network_representation_props.single
-        phys_props = system_signal.physical_props.single
+        system_signal: SystemSignal = fnn(self._find(signal.system_signal_ref))
+        net_props = fnn(signal.network_representation_props).single
+        phys_props = fnn(system_signal.physical_props).single
         if net_props is None or phys_props is None:
             self._logger.warning(f'Variable network props are not supported, skipping signal {signal.name}')
             return system_signal.name, None, None, None
-        base_type: SwBaseType = self._find(net_props.base_type_ref)
-        compu: CompuMethod = self._find(phys_props.compu_method_ref)
+        base_type: SwBaseType = fnn(self._find(net_props.base_type_ref))
+        compu: CompuMethod = fnn(self._find(phys_props.compu_method_ref))
         try:
-            unit_ref = system_signal.physical_props.single.unit_ref or compu.unit_ref
-        except AttributeError:
+            unit_ref = fnn(fnn(system_signal.physical_props).single).unit_ref or compu.unit_ref
+        except (AttributeError, ValueError):
             unit_ref = compu.unit_ref
         dtype = DataType(
-            name=base_type.name,
+            name=fnn(base_type.name),
             declaration=base_type.native_declaration,
-            size=base_type.size,
-            encoding=base_type.type_encoding,
+            size=fnn(base_type.base_type_size),
+            encoding=ft(base_type.base_type_encoding, BaseTypeEncoding),
             is_array=signal.i_signal_type.lower() == 'array',
         )
         conversion = self._extract_compu(compu)
@@ -157,8 +158,8 @@ class SignalExtractionModule(AbstractExtractor, ABC):
                             min=scale.lower_limit,
                             max=scale.upper_limit,
                             convertion=RationalConversion(
-                                scale.compu_scale_contents.compu_rational_coeffs.compu_numerator.vs,
-                                scale.compu_scale_contents.compu_rational_coeffs.compu_denominator.vs,
+                                fnn(fnn(fnn(scale.compu_scale_contents.compu_rational_coeffs).compu_numerator).vs),
+                                fnn(fnn(fnn(scale.compu_scale_contents.compu_rational_coeffs).compu_denominator).vs),
                             )
                         )
                         for scale in compu.int_to_phys.elements

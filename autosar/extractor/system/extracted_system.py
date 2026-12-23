@@ -21,7 +21,7 @@ class ExtractedSystem(EcuExtractionModule, SignalExtractionModule, PduExtraction
         self._extract_pdus()
         self._extract_topology()
 
-    def _find(self, ref: str) -> AnyArObject | None:
+    def _find(self, ref: str | None) -> AnyArObject | None:
         return self.ar_system.find(ref)
 
     def _get_fibex_elements_map(self):

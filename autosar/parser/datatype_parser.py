@@ -3,6 +3,7 @@ from xml.etree.ElementTree import Element
 
 from autosar.model.ar_object import ArObject
 from autosar.model.datatype import (
+    SwBaseType,
     IntegerDataType,
     RecordTypeElement,
     RecordDataType,
@@ -13,7 +14,6 @@ from autosar.model.datatype import (
     DataConstraint,
     ImplementationDataType,
     ImplementationDataTypeElement,
-    SwBaseType,
     DataTypeMappingSet,
     ApplicationPrimitiveDataType,
     ApplicationArrayDataType,
@@ -29,11 +29,48 @@ from autosar.model.datatype import (
     BufferComputation,
 )
 from autosar.model.element import Element as ArElement
+from autosar.model.enums import ByteOrderEnum
 from autosar.parser.compu_parser import CompuParser
 from autosar.parser.parser_base import ElementParser
+from autosar.parser.identifiable import IdentifiableParser
+from autosar.parser.parser_base import (
+    handler,
+    not_implemented_handler,
+    multiple_with_check,
+    multiple,
+    eval_children,
+    ref_variation,
+    single_subclass_aggr,
+    BasicParser,
+    ParserSelector,
+)
 
 
-class DataTypeParser(ElementParser):
+class SwBaseTypeParser(IdentifiableParser[SwBaseType]):
+    _returned_type = SwBaseType
+
+    @handler('BASE-TYPE-SIZE')
+    def _parse_base_type_size(self, xml_element: Element) -> int | None:
+        return self._parse_int_node(xml_element)
+
+    @handler('BASE-TYPE-ENCODING')
+    def _parse_base_type_encoding(self, xml_element: Element) -> str | None:
+        return self._parse_text_node(xml_element)
+
+    @handler('MEM-ALIGNMENT')
+    def _parse_mem_alignment(self, xml_element: Element) -> int | None:
+        return self._parse_int_node(xml_element)
+
+    @handler('BYTE-ORDER')
+    def _parse_byte_order(self, xml_element: Element) -> ByteOrderEnum | None:
+        return self._parse_enum_node(xml_element, ByteOrderEnum)
+
+    @handler('NATIVE-DECLARATION')
+    def _parse_native_declaration(self, xml_element: Element) -> str | None:
+        return self._parse_text_node(xml_element)
+
+
+class OldDataTypeParser(ElementParser):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 

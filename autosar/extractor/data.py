@@ -1,6 +1,7 @@
 from autosar.extractor.base import SystemElement
 from autosar.extractor.conversion import AnyConversion, LinearConversion
 from autosar.misc import HasRepr
+from autosar.model.datatype import BaseTypeEncoding
 
 
 class Unit(HasRepr):
@@ -26,7 +27,7 @@ class DataType(HasRepr):
             name: str,
             declaration: str | None,
             size: int,
-            encoding: str,
+            encoding: BaseTypeEncoding,
             is_array: bool,
             *args, **kwargs,
     ):

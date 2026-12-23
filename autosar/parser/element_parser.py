@@ -60,6 +60,7 @@ from autosar.parser.communication.signal import (
     SystemSignalParser,
     SystemSignalGroupParser,
 )
+from autosar.parser.datatype_parser import SwBaseTypeParser
 from autosar.parser.global_time.domain import GlobalTimeDomainParser
 from autosar.parser.parser_base import ParserSelector
 from autosar.parser.system.system_parser import SystemParser
@@ -143,4 +144,5 @@ class ElementParserSelector(ParserSelector[E]):
         'COLLECTION': CollectionParser,
         'CONSTANT-SPECIFICATION': ConstantSpecificationParser,
         'GLOBAL-TIME-DOMAIN': GlobalTimeDomainParser,
+        'SW-BASE-TYPE': SwBaseTypeParser,
     }

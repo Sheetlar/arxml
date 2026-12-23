@@ -12,5 +12,5 @@ class AbstractExtractor(HasLogger, ABC):
     fibex_elements: dict[type[AnyArObject], list[AnyArObject]] = {}
 
     @abstractmethod
-    def _find(self, ref: str) -> MaybeArObject:
+    def _find(self, ref: str | None) -> MaybeArObject:
         raise NotImplementedError

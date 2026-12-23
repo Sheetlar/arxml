@@ -1,8 +1,11 @@
 import copy
+from enum import StrEnum
 from typing import Iterable
 
+from autosar.misc import to_enum
 from autosar.model.ar_object import ArObject
 from autosar.model.base import OldAdminData, DataConstraintError, SymbolProps, InvalidDataTypeRef
+from autosar.model.enums import ByteOrderEnum
 from autosar.model.sw_def_props import SwDataDefPropsContent, SwPointerTargetProps
 from autosar.model.compu import CompuScale
 from autosar.model.element import Element
@@ -687,25 +690,53 @@ class ImplementationDataType(Element, ImplementationDataTypeBase):
         self.symbol_props = SymbolProps(name, symbol)
 
 
-class SwBaseType(Element):
-    @staticmethod
-    def tag(*_):
-        return 'SW-BASE-TYPE'
+class BaseTypeDefinition(ArObject):
+    """Abstract"""
 
+
+class BaseTypeEncoding(StrEnum):
+    INT_1C = '1C'
+    INT_2C = '2C'
+    BCD_P = 'BCD-P'
+    BCD_UP = 'BCD-UP'
+    DSP_FRACTIONAL = 'DSP-FRACTIONAL'
+    SM = 'SM'
+    IEEE754 = 'IEEE754'
+    ISO_8859_1 = 'ISO-8859-1'
+    ISO_8859_2 = 'ISO-8859-2'
+    WINDOWS_1252 = 'WINDOWS-1252'
+    UTF_8 = 'UTF-8'
+    UTF_16 = 'UTF-16'
+    UCS_2 = 'UCS-2'
+    NONE = 'NONE'
+    VOID = 'VOID'
+    BOOLEAN = 'BOOLEAN'
+
+
+class BaseTypeDirectDefinition(BaseTypeDefinition):
     def __init__(
             self,
-            name: str,
-            size: int | None = None,
-            type_encoding: str | None = None,
+            base_type_size: int | None = None,
+            base_type_encoding: str | None = None,
+            mem_alignment: int | None = None,
+            byte_order: ByteOrderEnum | None = None,
             native_declaration: str | None = None,
-            category: str = 'FIXED_LENGTH',
-            parent: ArObject | None = None,
-            admin_data: OldAdminData | None = None,
+            *args, **kwargs,
     ):
-        super().__init__(name, parent, admin_data, category)
-        self.size = size
+        super().__init__(*args, **kwargs)
+        self.base_type_size = base_type_size
+        self.base_type_encoding = to_enum(base_type_encoding, BaseTypeEncoding)
+        self.mem_alignment = mem_alignment
+        self.byte_order = byte_order
         self.native_declaration = native_declaration
-        self.type_encoding = type_encoding
+
+
+class BaseType(Element, BaseTypeDirectDefinition):
+    """Abstract"""
+
+
+class SwBaseType(BaseType):
+    pass
 
 
 class ImplementationDataTypeElement(Element, ImplementationDataTypeBase):

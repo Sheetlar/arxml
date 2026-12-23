@@ -4,6 +4,7 @@ from enum import StrEnum
 from typing import Iterable, TYPE_CHECKING, Any
 from xml.etree.ElementTree import Element
 
+from autosar.misc import to_enum
 from autosar.model.admin_data import AdminData
 from autosar.model.ar_object import ArObject, ArObjectWithParent
 from autosar.model.enums import IntervalTypeEnum, DataFilterTypeEnum
@@ -87,15 +88,20 @@ class Identifiable(Referrable):
         self._validate_category()
 
     def _validate_category(self):
+        def category_not_set():
+            self._logger.warning(f'Category of {self.__class__.__name__} "{self.name}" is not set')
+
+        def category_not_valid():
+            self._logger.warning(f'Category of {self.__class__.__name__} "{self.name}" is not valid: {self.category}')
+
         if not hasattr(self, '_valid_categories'):
             return
-        if self.category is None:
-            self._logger.warning(f'Category of {self.__class__.__name__} "{self.name}" is not set')
-            return
-        try:
-            self.category = self._valid_categories(self.category)
-        except ValueError:
-            self._logger.warning(f'Category of {self.__class__.__name__} "{self.name}" is not valid: {self.category}')
+        self.category = to_enum(
+            self.category,
+            self._valid_categories,
+            callback_none=category_not_set,
+            callback_error=category_not_valid,
+        )
 
 
 class Describable(ArObject):
@@ -117,15 +123,20 @@ class Describable(ArObject):
         self._validate_category()
 
     def _validate_category(self):
+        def category_not_set():
+            self._logger.warning(f'Category of {self.__class__.__name__} "{self.name}" is not set')
+
+        def category_not_valid():
+            self._logger.warning(f'Category of {self.__class__.__name__} "{self.name}" is not valid: {self.category}')
+
         if not hasattr(self, '_valid_categories'):
             return
-        if self.category is None:
-            self._logger.warning(f'Category of {self.__class__.__name__} "{self.name}" is not set')
-            return
-        try:
-            self.category = self._valid_categories(self.category)
-        except ValueError:
-            self._logger.warning(f'Category of {self.__class__.__name__} "{self.name}" is not valid: {self.category}')
+        self.category = to_enum(
+            self.category,
+            self._valid_categories,
+            callback_none=category_not_set,
+            callback_error=category_not_valid,
+        )
 
 
 class OldAdminData(ArObject):
