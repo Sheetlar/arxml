@@ -355,21 +355,6 @@ def find_unique_name_in_list(element_list: list['ArElement'], base_name: str):
         return base_name
 
 
-class SymbolProps:
-    """
-    (AUTOSAR 4)
-    Implements <SYMBOL-PROPS>
-    """
-
-    @staticmethod
-    def tag(*_):
-        return 'SYMBOL-PROPS'
-
-    def __init__(self, name: str | None = None, symbol: str | None = None):
-        self.name = name
-        self.symbol = symbol
-
-
 @dataclass(repr=False)
 class DataFilter(ArObject):
     data_filter_type: DataFilterTypeEnum | None = None

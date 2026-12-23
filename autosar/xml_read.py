@@ -3,6 +3,7 @@ from pathlib import Path
 from xml.etree.ElementTree import Element, ElementTree
 
 from autosar.misc import not_none
+from autosar.model.datatype import ImplementationDataType, ImplementationDataTypeElement
 from autosar.model.package import Package
 from autosar.model.system import System
 from autosar.parser.admin_data_parser import AdminDataParser
@@ -15,9 +16,8 @@ logger = logging.getLogger(__name__)
 
 def model_from_xml(xml_root: Element) -> Autosar:
     def parse_package(ar_package: Element) -> Package | None:
-        pp = BetterPackageParser()
+        pp = BetterPackageParser(found)
         package = pp.parse_element(ar_package)
-        found_systems.extend(pp.found_systems)
         nie.update(pp.not_implemented_elements)
         uke.update(pp.unknown_elements)
         return package
@@ -25,13 +25,17 @@ def model_from_xml(xml_root: Element) -> Autosar:
     ad_parser = AdminDataParser()
     admin_data = ad_parser.parse_element(xml_root.find('ADMIN-DATA'))
     ar_packages = xml_root.findall('AR-PACKAGES/AR-PACKAGE')
-    found_systems: list[System] = []
+    found = {
+        System: [],
+        ImplementationDataType: [],
+        ImplementationDataTypeElement: [],
+    }
     nie: set[str] = set()
     uke: set[str] = set()
     model = Autosar(
         packages=filter(not_none, map(parse_package, ar_packages)),
         admin_data=admin_data,
-        systems=found_systems,
+        systems=found[System],
     )
     logger.debug(f'Not implemented elements: {(nie or None)!r}')
     logger.debug(f'Unknown elements: {(uke or None)!r}')

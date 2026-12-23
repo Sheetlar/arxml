@@ -1,8 +1,13 @@
-from typing import Callable
+from typing import Callable, TypeVar
 from xml.etree.ElementTree import Element
 
 from autosar.model.ar_object import ArObject
 from autosar.model.datatype import (
+    ImplementationProps,
+    SymbolProps,
+    AutosarDataType,
+    ImplementationDataTypeElement,
+    ImplementationDataType,
     SwBaseType,
     IntegerDataType,
     RecordTypeElement,
@@ -12,8 +17,6 @@ from autosar.model.datatype import (
     StringDataType,
     RealDataType,
     DataConstraint,
-    ImplementationDataType,
-    ImplementationDataTypeElement,
     DataTypeMappingSet,
     ApplicationPrimitiveDataType,
     ApplicationArrayDataType,
@@ -29,10 +32,16 @@ from autosar.model.datatype import (
     BufferComputation,
 )
 from autosar.model.element import Element as ArElement
-from autosar.model.enums import ByteOrderEnum
+from autosar.model.enums import (
+    ByteOrderEnum,
+    ArraySizeSemanticsEnum,
+    ArraySizeHandlingEnum,
+    ArrayImplPolicyEnum,
+)
+from autosar.model.sw_def_props import SwDataDefProps
 from autosar.parser.compu_parser import CompuParser
 from autosar.parser.parser_base import ElementParser
-from autosar.parser.identifiable import IdentifiableParser
+from autosar.parser.identifiable import IdentifiableParser, ReferrableParser
 from autosar.parser.parser_base import (
     handler,
     not_implemented_handler,
@@ -44,6 +53,89 @@ from autosar.parser.parser_base import (
     BasicParser,
     ParserSelector,
 )
+from autosar.parser.sw_def_props import SwDataDefPropsParser
+
+IP = TypeVar('IP', bound=ImplementationProps)
+ADT = TypeVar('ADT', bound=AutosarDataType)
+
+
+class ImplementationPropsParser(ReferrableParser[IP]):
+    @handler('SYMBOL')
+    def _parse_symbol(self, xml_element: Element) -> str | None:
+        return self._parse_text_node(xml_element)
+
+
+class SymbolPropsParser(ImplementationPropsParser[SymbolProps]):
+    _returned_type = SymbolProps
+
+
+class AutosarDataTypeParser(IdentifiableParser[ADT]):
+    @handler('SW-DATA-DEF-PROPS')
+    def _parse_sw_data_def_props(self, xml_element: Element) -> SwDataDefProps | None:
+        parser = SwDataDefPropsParser()
+        return parser.parse_element(xml_element)
+
+
+class ImplementationDataTypeElementParser(IdentifiableParser[ImplementationDataTypeElement]):
+    _returned_type = ImplementationDataTypeElement
+
+    @handler('ARRAY-SIZE')
+    def _parse_array_size(self, xml_element: Element) -> str | int | None:
+        return self._parse_str_int_node(xml_element)
+
+    @handler('ARRAY-IMPL-POLICY')
+    def _parse_array_impl_policy(self, xml_element: Element) -> ArrayImplPolicyEnum | None:
+        return self._parse_enum_node(xml_element, ArrayImplPolicyEnum)
+
+    @handler('ARRAY-SIZE-HANDLING')
+    def _parse_array_size_handling(self, xml_element: Element) -> ArraySizeHandlingEnum | None:
+        return self._parse_enum_node(xml_element, ArraySizeHandlingEnum)
+
+    @handler('ARRAY-SIZE-SEMANTICS')
+    def _parse_array_size_semantics(self, xml_element: Element) -> ArraySizeSemanticsEnum | None:
+        return self._parse_enum_node(xml_element, ArraySizeSemanticsEnum)
+
+    @handler('IS-OPTIONAL')
+    def _parse_is_optional(self, xml_element: Element) -> bool | None:
+        return self._parse_boolean_node(xml_element)
+
+    @handler('SUB-ELEMENTS')
+    @multiple_with_check(expected_name='IMPLEMENTATION-DATA-TYPE-ELEMENT')
+    def _parse_sub_element(self, xml_element: Element) -> ImplementationDataTypeElement | None:
+        parser = ImplementationDataTypeElementParser()
+        return parser.parse_element(xml_element)
+
+    @handler('SW-DATA-DEF-PROPS')
+    def _parse_sw_data_def_props(self, xml_element: Element) -> SwDataDefProps | None:
+        parser = SwDataDefPropsParser()
+        return parser.parse_element(xml_element)
+
+
+class ImplementationDataTypeParser(AutosarDataTypeParser[ImplementationDataType]):
+    _returned_type = ImplementationDataType
+
+    @handler('DYNAMIC-ARRAY-SIZE-PROFILE')
+    def _parse_dynamic_array_size_profile(self, xml_element: Element) -> str | None:
+        return self._parse_text_node(xml_element)
+
+    @handler('IS-STRUCT-WITH-OPTIONAL-ELEMENT')
+    def _parse_is_struct_with_optional_element(self, xml_element: Element) -> bool | None:
+        return self._parse_boolean_node(xml_element)
+
+    @handler('TYPE-EMITTER')
+    def _parse_type_emitter(self, xml_element: Element) -> str | None:
+        return self._parse_text_node(xml_element)
+
+    @handler('SUB-ELEMENTS')
+    @multiple_with_check(expected_name='IMPLEMENTATION-DATA-TYPE-ELEMENT')
+    def _parse_sub_element(self, xml_element: Element) -> ImplementationDataTypeElement | None:
+        parser = ImplementationDataTypeElementParser()
+        return parser.parse_element(xml_element)
+
+    @handler('SYMBOL-PROPS')
+    def _parse_symbol_props(self, xml_element: Element) -> SymbolProps | None:
+        parser = SymbolPropsParser()
+        return parser.parse_element(xml_element)
 
 
 class SwBaseTypeParser(IdentifiableParser[SwBaseType]):
@@ -87,7 +179,7 @@ class OldDataTypeParser(ElementParser):
             self.switcher: dict[str, Callable[[Element, ArObject | None], ArElement | None]] = {
                 'DATA-CONSTR': self.parse_data_constraint,
                 'IMPLEMENTATION-DATA-TYPE': self.parse_implementation_data_type,
-                'SW-BASE-TYPE': self.parse_sw_base_type,
+                # 'SW-BASE-TYPE': self.parse_sw_base_type,
                 'DATA-TYPE-MAPPING-SET': self.parse_data_type_mapping_set,
                 'APPLICATION-PRIMITIVE-DATA-TYPE': self.parse_application_primitive_data_type,
                 'APPLICATION-ARRAY-DATA-TYPE': self.parse_application_array_data_type,

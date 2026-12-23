@@ -458,3 +458,8 @@ class ArraySizeHandlingEnum(ArEnum):
     ALL_INDICES_DIFFERENT_ARRAY_SIZE = auto()
     ALL_INDICES_SAME_ARRAY_SIZE = auto()
     INHERITED_FROM_ARRAY_ELEMENT_TYPE_SIZE = auto()
+
+
+class ArrayImplPolicyEnum(ArEnum):
+    PAYLOAD_AS_ARRAY = auto()
+    PAYLOAD_AS_POINTER_TO_ARRAY = auto()

@@ -1,12 +1,15 @@
+from typing import TypeVar
 from xml.etree.ElementTree import Element
 
 from autosar.misc import HasLogger
+from autosar.model.ar_object import ArObject
 from autosar.model.element import Element as ArElement
 from autosar.model.package import Package
-from autosar.model.system import System
 from autosar.parser.element_parser import ElementParserSelector
 from autosar.parser.identifiable import IdentifiableParser
 from autosar.parser.parser_base import ElementParser, handler, multiple_with_check, not_implemented_handler
+
+T = TypeVar('T', bound=ArObject)
 
 
 class PackageParser(HasLogger):
@@ -32,18 +35,17 @@ class PackageParser(HasLogger):
 class BetterPackageParser(IdentifiableParser[Package]):
     _returned_type = Package
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, found: dict[type[T], list[T]], *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.found_systems: list[System] = []
+        self.found = found
         self.not_implemented_elements: set[str] = set()
         self.unknown_elements: set[str] = set()
 
     @handler('AR-PACKAGES', param='packages')
     @multiple_with_check
     def _parse_package(self, xml_element: Element) -> Package | None:
-        pp = BetterPackageParser()
+        pp = BetterPackageParser(self.found)
         package = pp.parse_element(xml_element)
-        self.found_systems.extend(pp.found_systems)
         self.not_implemented_elements.update(pp.not_implemented_elements)
         self.unknown_elements.update(pp.unknown_elements)
         return package
@@ -57,9 +59,9 @@ class BetterPackageParser(IdentifiableParser[Package]):
             try:
                 parser = ElementParserSelector(child.tag)
                 if (e := parser.parse_element(child)) is not None:
-                    elements.append(e)
-                    if isinstance(e, System):
-                        self.found_systems.append(e)
+                    elements.append(e)  # type: ignore[bad-argument-type]
+                    if type(e) in self.found:
+                        self.found[type(e)].append(e)
             except NotImplementedError:
                 not_implemented.add(child.tag)
             except NameError:

@@ -12,18 +12,17 @@ from autosar.model.base import (
     OldAdminData,
     SpecialDataGroup,
     SpecialData,
-    SymbolProps,
     DataFilter,
     Limit,
     IntLimit,
     FloatLimit,
     LangStr,
 )
-from autosar.model.sw_def_props import SwDataDefPropsContent, SwDataDefProps, SwPointerTargetProps
-from autosar.model.value_spec import NumericalValueSpecification, TextValueSpecification, ValueSpecification
 from autosar.model.element import DataElement
 from autosar.model.enums import SomeEnum, IntervalTypeEnum
 from autosar.model.languages_enum import LEnum
+from autosar.model.sw_def_props import SwDataDefPropsContent, SwDataDefProps, SwPointerTargetProps
+from autosar.model.value_spec import NumericalValueSpecification, TextValueSpecification, ValueSpecification
 
 T = TypeVar('T', bound=ArObject)
 
@@ -468,19 +467,6 @@ class BaseParser(HasLogger):
             data_element.set_props(props_variants[0])
         self.pop(data_element)
         return data_element
-
-    def parse_symbol_props(self, xml_root: Element) -> SymbolProps:
-        assert (xml_root.tag == 'SYMBOL-PROPS')
-        name = None
-        symbol = None
-        for xml_elem in xml_root.findall('./*'):
-            if xml_elem.tag == 'SHORT-NAME':
-                name = self._parse_text_node(xml_elem)
-            elif xml_elem.tag == 'SYMBOL':
-                symbol = self._parse_text_node(xml_elem)
-            else:
-                self.log_unexpected(xml_root, xml_elem)
-        return SymbolProps(name, symbol)
 
     def __repr__(self):
         return self.__class__.__name__

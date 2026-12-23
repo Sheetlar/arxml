@@ -1,14 +1,38 @@
 import copy
-from enum import StrEnum
+from enum import StrEnum, auto
 from typing import Iterable
 
-from autosar.misc import to_enum
+from autosar.misc import to_enum, RawStrEnum, force_not_none
 from autosar.model.ar_object import ArObject
-from autosar.model.base import OldAdminData, DataConstraintError, SymbolProps, InvalidDataTypeRef
-from autosar.model.enums import ByteOrderEnum
-from autosar.model.sw_def_props import SwDataDefPropsContent, SwPointerTargetProps
+from autosar.model.base import OldAdminData, DataConstraintError, InvalidDataTypeRef, Referrable, Identifiable
 from autosar.model.compu import CompuScale
 from autosar.model.element import Element
+from autosar.model.enums import ByteOrderEnum, ArraySizeSemanticsEnum, ArraySizeHandlingEnum, ArrayImplPolicyEnum
+from autosar.model.sw_def_props import SwDataDefPropsContent, SwDataDefProps
+
+
+class ImplementationProps(Referrable):
+    def __init__(
+            self,
+            symbol: str | None = None,
+            *args, **kwargs,
+    ):
+        super().__init__(*args, **kwargs)
+        self.symbol = symbol
+
+
+class SymbolProps(ImplementationProps):
+    pass
+
+
+class AutosarDataType(Element):
+    def __init__(
+            self,
+            sw_data_def_props: SwDataDefProps | None = None,
+            *args, **kwargs,
+    ):
+        super().__init__(*args, **kwargs)
+        self.sw_data_def_props = sw_data_def_props
 
 
 class RecordTypeElement(Element):
@@ -599,95 +623,84 @@ class DataConstraint(Element):
                 return rule
 
 
-class ImplementationDataTypeBase:
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.variant_props: list[SwDataDefPropsContent | SwPointerTargetProps] = []
-
-    def get_type_reference(self):
-        """
-        Deprecated, use implementationTypeRef property instead
-        """
-        return self.implementation_type_ref
-
-    @property
-    def base_type_ref(self):
-        if len(self.variant_props) > 0:
-            return self.variant_props[0].base_type_ref
-        return None
-
-    @property
-    def data_constraint_ref(self):
-        if len(self.variant_props) > 0:
-            return self.variant_props[0].data_constr_ref
-        return None
-
-    @property
-    def implementation_type_ref(self):
-        if len(self.variant_props) > 0:
-            return self.variant_props[0].implementation_data_type_ref
-        return None
-
-    @property
-    def compu_method_ref(self):
-        if len(self.variant_props) > 0:
-            return self.variant_props[0].compu_method_ref
-        return None
+class ImplementationDataTypeCategory(RawStrEnum):
+    VALUE = auto()
+    DATA_REFERENCE = auto()
+    FUNCTION_REFERENCE = auto()
+    TYPE_REFERENCE = auto()
+    STRUCTURE = auto()
+    UNION = auto()
+    ARRAY = auto()
 
 
-class ImplementationDataType(Element, ImplementationDataTypeBase):
-    @staticmethod
-    def tag(*_):
-        return 'IMPLEMENTATION-DATA-TYPE'
+class ImplementationDataTypeElement(Identifiable):
+    _valid_categories = ImplementationDataTypeCategory
 
     def __init__(
             self,
-            name: str,
-            variant_props: SwDataDefPropsContent | SwPointerTargetProps | Iterable[SwDataDefPropsContent | SwPointerTargetProps] | None = None,
-            dynamic_array_size_profile: str | None = None,
-            type_emitter: str | None = None,
-            category: str = 'VALUE',
-            parent: ArObject | None = None,
-            admin_data: OldAdminData | None = None,
+            array_size: int | str | None = None,
+            array_impl_policy: ArrayImplPolicyEnum | None = None,
+            array_size_handling: ArraySizeHandlingEnum | None = None,
+            array_size_semantics: ArraySizeSemanticsEnum | None = None,
+            is_optional: bool | None = None,
+            sub_elements: Iterable['ImplementationDataTypeElement'] | None = None,
+            sw_data_def_props: SwDataDefProps | None = None,
+            *args, **kwargs,
     ):
-        super().__init__(name, parent, admin_data, category)
-        self.dynamic_array_size_profile = dynamic_array_size_profile
-        self.type_emitter = type_emitter
-        self.sub_elements: list[ImplementationDataTypeElement] = []
-        self.symbol_props: SymbolProps | None = None
-        if isinstance(variant_props, (SwDataDefPropsContent, SwPointerTargetProps)):
-            self.variant_props.append(variant_props)
-        elif isinstance(variant_props, Iterable):
-            for elem in variant_props:
-                if isinstance(elem, (SwDataDefPropsContent, SwPointerTargetProps)):
-                    self.variant_props.append(elem)
-                else:
-                    raise ValueError('Invalid type: ', type(elem))
-        if self.category == 'TYPE_REFERENCE':
-            self.root_ws().add_type_reference(self.name, self.implementation_type_ref)
-
-    def get_array_length(self):
-        """
-        Deprecated, use arraySize property instead
-        """
-        return self.array_size
+        super().__init__(*args, **kwargs)
+        self.array_size = array_size
+        self.array_impl_policy = array_impl_policy
+        self.array_size_handling = array_size_handling
+        self.array_size_semantics = array_size_semantics
+        self.is_optional = is_optional
+        self.sub_elements = self._set_parent(sub_elements)
+        self.sw_data_def_props = sw_data_def_props
+        if array_size is not None and array_size_semantics is None:
+            self.array_size_semantics = ArraySizeSemanticsEnum.FIXED_SIZE
 
     @property
-    def array_size(self):
-        if len(self.sub_elements) > 0:
-            return self.sub_elements[0].array_size
-        else:
+    def implementation_type_ref(self) -> str | None:
+        try:
+            single_props = force_not_none(force_not_none(self.sw_data_def_props).single)
+        except ValueError:
             return None
+        return single_props.implementation_data_type_ref
 
-    def set_symbol_props(self, name: str, symbol: str):
-        """
-        Sets SymbolProps for this data type
+    @property
+    def base_type_ref(self) -> str | None:
+        try:
+            single_props = force_not_none(force_not_none(self.sw_data_def_props).single)
+        except ValueError:
+            return None
+        return single_props.base_type_ref
 
-        Arguments:
-        name: <SHORT-NAME> (str)
-        symbol: <SYMBOL> (str)
-        """
-        self.symbol_props = SymbolProps(name, symbol)
+
+class ImplementationDataType(AutosarDataType):
+    _valid_categories = ImplementationDataTypeCategory
+
+    def __init__(
+            self,
+            dynamic_array_size_profile: str | None = None,
+            is_struct_with_optional_element: bool | None = None,
+            sub_elements: Iterable[ImplementationDataTypeElement] | None = None,
+            symbol_props: SymbolProps | None = None,
+            type_emitter: str | None = None,
+            *args, **kwargs,
+    ):
+        super().__init__(*args, **kwargs)
+        self.dynamic_array_size_profile = dynamic_array_size_profile
+        self.is_struct_with_optional_element = is_struct_with_optional_element
+        self.sub_elements = self._set_parent(sub_elements)
+        self.symbol_props = symbol_props
+        self.type_emitter = type_emitter
+
+    @property
+    def implementation_type_ref(self) -> str | None:
+        try:
+            single_props = force_not_none(force_not_none(self.sw_data_def_props).single)
+        except ValueError:
+            return None
+        return single_props.implementation_data_type_ref
 
 
 class BaseTypeDefinition(ArObject):
@@ -737,46 +750,6 @@ class BaseType(Element, BaseTypeDirectDefinition):
 
 class SwBaseType(BaseType):
     pass
-
-
-class ImplementationDataTypeElement(Element, ImplementationDataTypeBase):
-    @staticmethod
-    def tag(*_):
-        return 'IMPLEMENTATION-DATA-TYPE-ELEMENT'
-
-    def __init__(
-            self,
-            name: str,
-            category: str | None = None,
-            array_size: int | str | None = None,
-            array_size_semantics: str | None = None,
-            variant_props: SwDataDefPropsContent | SwPointerTargetProps | Iterable[SwDataDefPropsContent | SwPointerTargetProps] | None = None,
-            parent: ArObject | None = None,
-            admin_data: OldAdminData | None = None,
-    ):
-        super().__init__(name, parent, admin_data, category)
-        self.array_size = array_size
-        if array_size is not None:
-            if array_size_semantics is not None:
-                self.array_size_semantics = array_size_semantics
-            else:
-                self.array_size_semantics = 'FIXED-SIZE'
-        else:
-            self.array_size_semantics = None
-        if variant_props is not None:
-            if isinstance(variant_props, (SwDataDefPropsContent, SwPointerTargetProps)):
-                self.variant_props.append(variant_props)
-            elif isinstance(variant_props, Iterable):
-                for elem in variant_props:
-                    if isinstance(elem, (SwDataDefPropsContent, SwPointerTargetProps)):
-                        self.variant_props.append(elem)
-                    else:
-                        raise ValueError('Invalid type: ', type(elem))
-        ws = self.root_ws()
-        if self.implementation_type_ref is not None:
-            ws.add_type_reference(f'{self.parent.name}_{self.name}', self.implementation_type_ref)
-        elif self.base_type_ref is not None:
-            ws.add_type_reference(f'{self.parent.name}_{self.name}', self.base_type_ref)
 
 
 class ApplicationDataType(Element):
