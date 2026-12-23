@@ -3,7 +3,8 @@ from typing import Mapping, Sequence
 from autosar.model.ar_object import ArObject
 from autosar.model.base import InvalidDataTypeRef
 from autosar.model.constant import TextValue, NumericalValue, RecordValueAR4, ArrayValueAR4
-from autosar.model.datatype import ImplementationDataType, ApplicationPrimitiveDataType
+from autosar.model.data_type.datatype import ImplementationDataType
+from autosar.model.data_type.application import ApplicationPrimitiveDataType
 from autosar.misc import HasLogger
 
 

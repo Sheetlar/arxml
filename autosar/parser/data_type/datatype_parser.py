@@ -2,7 +2,7 @@ from typing import Callable, TypeVar
 from xml.etree.ElementTree import Element
 
 from autosar.model.ar_object import ArObject
-from autosar.model.datatype import (
+from autosar.model.data_type.datatype import (
     ImplementationProps,
     SymbolProps,
     AutosarDataType,
@@ -18,11 +18,6 @@ from autosar.model.datatype import (
     StringDataType,
     RealDataType,
     DataTypeMappingSet,
-    ApplicationPrimitiveDataType,
-    ApplicationArrayDataType,
-    ApplicationArrayElement,
-    ApplicationRecordDataType,
-    ApplicationRecordElement,
     DataTypeMap,
     ModeRequestTypeMap,
     CompuMethod,
@@ -31,6 +26,7 @@ from autosar.model.datatype import (
     BufferProperties,
     BufferComputation,
 )
+from autosar.model.data_type.application import ApplicationArrayElement, ApplicationRecordElement, ApplicationPrimitiveDataType, ApplicationArrayDataType, ApplicationRecordDataType
 from autosar.model.element import Element as ArElement
 from autosar.model.enums import (
     ByteOrderEnum,
@@ -174,9 +170,9 @@ class OldDataTypeParser(ElementParser):
                 # 'IMPLEMENTATION-DATA-TYPE': self.parse_implementation_data_type,
                 # 'SW-BASE-TYPE': self.parse_sw_base_type,
                 'DATA-TYPE-MAPPING-SET': self.parse_data_type_mapping_set,
-                'APPLICATION-PRIMITIVE-DATA-TYPE': self.parse_application_primitive_data_type,
-                'APPLICATION-ARRAY-DATA-TYPE': self.parse_application_array_data_type,
-                'APPLICATION-RECORD-DATA-TYPE': self.parse_application_record_data_type_xml,
+                # 'APPLICATION-PRIMITIVE-DATA-TYPE': self.parse_application_primitive_data_type,
+                # 'APPLICATION-ARRAY-DATA-TYPE': self.parse_application_array_data_type,
+                # 'APPLICATION-RECORD-DATA-TYPE': self.parse_application_record_data_type_xml,
             }
 
     def get_supported_tags(self):

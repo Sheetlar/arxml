@@ -64,6 +64,9 @@ from autosar.parser.data_type import (
     DataConstrParser,
     ImplementationDataTypeParser,
     SwBaseTypeParser,
+    ApplicationPrimitiveDataTypeParser,
+    ApplicationArrayDataTypeParser,
+    ApplicationRecordDataTypeParser,
 )
 from autosar.parser.global_time.domain import GlobalTimeDomainParser
 from autosar.parser.parser_base import ParserSelector
@@ -152,4 +155,7 @@ class ElementParserSelector(ParserSelector[E]):
         'DATA-CONSTR': DataConstrParser,
         'IMPLEMENTATION-DATA-TYPE': ImplementationDataTypeParser,
         'SW-BASE-TYPE': SwBaseTypeParser,
+        'APPLICATION-PRIMITIVE-DATA-TYPE': ApplicationPrimitiveDataTypeParser,
+        'APPLICATION-ARRAY-DATA-TYPE': ApplicationArrayDataTypeParser,
+        'APPLICATION-RECORD-DATA-TYPE': ApplicationRecordDataTypeParser,
     }

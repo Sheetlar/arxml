@@ -15,7 +15,7 @@ from autosar.extractor.data import Signal, DataType, Unit
 from autosar.extractor.system.extractor_base import AbstractExtractor, ArxmlExtractionError
 from autosar.misc import force_not_none as fnn, force_type as ft
 from autosar.model.compu import CompuScaleRationalFormula, CompuScaleConstantContents
-from autosar.model.datatype import SwBaseType, CompuMethod, Unit as ArUnit, BaseTypeEncoding
+from autosar.model.data_type.datatype import SwBaseType, CompuMethod, Unit as ArUnit, BaseTypeEncoding
 from autosar.model.communication.signal import ISignal, SystemSignal, ISignalGroup
 
 

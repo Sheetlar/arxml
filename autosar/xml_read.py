@@ -3,7 +3,7 @@ from pathlib import Path
 from xml.etree.ElementTree import Element, ElementTree
 
 from autosar.misc import not_none
-from autosar.model.datatype import ImplementationDataType, ImplementationDataTypeElement
+from autosar.model.data_type.datatype import ImplementationDataType, ImplementationDataTypeElement
 from autosar.model.package import Package
 from autosar.model.system import System
 from autosar.parser.admin_data_parser import AdminDataParser

@@ -6,7 +6,7 @@ from typing import Iterable
 
 from autosar.misc import to_enum, RawStrEnum, force_not_none, filter_none
 from autosar.model.ar_object import ArObject
-from autosar.model.base import OldAdminData, InvalidDataTypeRef, Referrable, Identifiable, Limit, FloatLimit
+from autosar.model.base import OldAdminData, Referrable, Identifiable, Limit, FloatLimit
 from autosar.model.compu import CompuScale
 from autosar.model.element import Element
 from autosar.model.enums import (
@@ -16,7 +16,7 @@ from autosar.model.enums import (
     ArrayImplPolicyEnum,
     MonotonyEnum,
 )
-from autosar.model.sw_def_props import SwDataDefPropsContent, SwDataDefProps
+from autosar.model.sw_def_props import SwDataDefProps
 
 
 class ImplementationProps(Referrable):
@@ -669,206 +669,6 @@ class BaseType(Element, BaseTypeDirectDefinition):
 
 class SwBaseType(BaseType):
     pass
-
-
-class ApplicationDataType(Element):
-    """
-    Base type for AUTOSAR application data types (AUTOSAR4)
-
-    Arguments:
-    name: <SHORT-NAME> (None or str)
-    variantProps: <SW-DATA-DEF-PROPS-VARIANTS> (instance (or list) of autosar.base.SwDataDefPropsConditional)
-    category: <CATEGORY> (None or str)
-    parent: parent object instance (usually the package it will belong to), (object)
-    adminData: <ADMIN-DATA> (instance of autosar.base.AdminData or dict)
-    """
-
-    def __init__(
-            self,
-            name: str,
-            variant_props: SwDataDefPropsContent | Iterable[SwDataDefPropsContent] | None = None,
-            category: str | None = None,
-            parent: ArObject | None = None,
-            admin_data: OldAdminData | None = None,
-    ):
-        super().__init__(name, parent, admin_data, category)
-        self.variant_props: list[SwDataDefPropsContent] = []
-        if variant_props is not None:
-            if isinstance(variant_props, SwDataDefPropsContent):
-                self.variant_props.append(variant_props)
-            else:
-                self.variant_props = list(variant_props)
-
-    @property
-    def compu_method_ref(self):
-        if len(self.variant_props) > 0:
-            return self.variant_props[0].compu_method_ref
-        return None
-
-    @property
-    def data_constraint_ref(self):
-        if len(self.variant_props) > 0:
-            return self.variant_props[0].data_constr_ref
-        return None
-
-    @property
-    def unit_ref(self):
-        if len(self.variant_props) > 0:
-            return self.variant_props[0].unit_ref
-        return None
-
-
-class ApplicationPrimitiveDataType(ApplicationDataType):
-    """
-    Implementation of <APPLICATION-PRIMITIVE-DATA-TYPE> (AUTOSAR 4)
-
-    Arguments:
-    (see base class)
-    """
-
-    @staticmethod
-    def tag(*_):
-        return 'APPLICATION-PRIMITIVE-DATA-TYPE'
-
-    def __init__(
-            self,
-            name: str,
-            variant_props: SwDataDefPropsContent | Iterable[SwDataDefPropsContent] | None = None,
-            category: str | None = None,
-            parent: ArObject | None = None,
-            admin_data: OldAdminData | None = None,
-    ):
-        super().__init__(name, variant_props, category, parent, admin_data)
-
-
-class ApplicationArrayDataType(ApplicationDataType):
-    """
-    Implementation of <APPLICATION-ARRAY-DATA-TYPE> (AUTOSAR 4)
-
-    Arguments:
-    element: <ELEMENT> (instance of ApplicationArrayElement)
-    """
-
-    @staticmethod
-    def tag(*_):
-        return 'APPLICATION-ARRAY-DATA-TYPE'
-
-    def __init__(
-            self,
-            name: str,
-            element: 'ApplicationArrayElement | None',
-            variant_props: SwDataDefPropsContent | Iterable[SwDataDefPropsContent] | None = None,
-            category: str | None = 'ARRAY',
-            parent: ArObject | None = None,
-            admin_data: OldAdminData | None = None,
-    ):
-        super().__init__(name, variant_props, category, parent, admin_data)
-        if element is None or isinstance(element, ApplicationArrayElement):
-            self.element = element
-            element.parent = self
-        else:
-            raise ValueError('Element argument must be None or instance of ApplicationArrayElement')
-
-
-class ApplicationArrayElement(Element):
-    """
-    An application array element (AUTOSAR 4).
-    This is to be used as the element property of ApplicationArrayDataType.
-
-    arguments:
-    name: <SHORT-NAME> (None or str)
-    typeRef: <TYPE-TREF> (None or str)
-    arraySize: <MAX-NUMBER-OF-ELEMENTS> (None or int)
-    sizeHandling: <ARRAY-SIZE-HANDLING> (None or str['ALL-INDICES-DIFFERENT-ARRAY-SIZE', 'ALL-INDICES-SAME-ARRAY-SIZE', 'INHERITED-FROM-ARRAY-ELEMENT-TYPE-SIZE', ])
-    sizeSemantics: <ARRAY-SIZE-SEMANTICS> (None or str['FIXED-SIZE', 'VARIABLE-SIZE'])
-    """
-
-    @staticmethod
-    def tag(*_):
-        return 'ELEMENT'
-
-    def __init__(
-            self,
-            name: str | None = None,
-            type_ref: str | None = None,
-            array_size: int | str | None = None,
-            size_handling: str | None = None,
-            size_semantics: str = 'FIXED-SIZE',
-            category: str = 'VALUE',
-            parent: ArObject | None = None,
-            admin_data: OldAdminData | None = None,
-    ):
-        super().__init__(name, parent, admin_data, category)
-        self.type_ref = type_ref
-        self.array_size = int(array_size) if array_size is not None else None
-        self.size_handling = size_handling
-        self.size_semantics = size_semantics
-
-
-class ApplicationRecordDataType(ApplicationDataType):
-    """
-    Implementation of <APPLICATION-RECORD-DATA-TYPE> (AUTOSAR 4)
-
-    Arguments:
-    elements: list of ApplicationRecordElement or None
-    """
-
-    @staticmethod
-    def tag(*_):
-        return 'APPLICATION-RECORD-DATA-TYPE'
-
-    def __init__(
-            self,
-            name: str,
-            elements: 'list[ApplicationRecordElement] | None' = None,
-            variant_props: SwDataDefPropsContent | Iterable[SwDataDefPropsContent] | None = None,
-            category: str | None = None,
-            parent: ArObject | None = None,
-            admin_data: OldAdminData | None = None,
-    ):
-        super().__init__(name, variant_props, category, parent, admin_data)
-        if elements is None:
-            elements = []
-        self.elements: list[ApplicationRecordElement] = elements
-
-    def append(self, element: 'ApplicationRecordElement'):
-        """
-        Append element to self.elements list
-        """
-        if not isinstance(element, ApplicationRecordElement):
-            raise ValueError('Element must be an instance of ApplicationRecordElement')
-        element.parent = self
-        self.elements.append(element)
-
-    def create_element(self, name: str, type_ref: str, category: str = 'VALUE', admin_data: OldAdminData | None = None):
-        """
-        Creates a new instance of ApplicationRecordElement and appends it to internal elements list
-        """
-        element = ApplicationRecordElement(name, type_ref, category, self, admin_data)
-        self.elements.append(element)
-
-
-class ApplicationRecordElement(Element):
-    """
-    Implements <APPLICATION-RECORD-ELEMENT> (AUTOSAR4)
-    """
-
-    @staticmethod
-    def tag(*_):
-        return 'APPLICATION-RECORD-ELEMENT'
-
-    def __init__(
-            self,
-            name: str,
-            type_ref: str,
-            category: str = None,
-            parent: ArObject | None = None,
-            admin_data: OldAdminData | None = None,
-    ):
-        super().__init__(name, parent, admin_data, category)
-        if not isinstance(type_ref, str):
-            raise InvalidDataTypeRef(type_ref)
-        self.type_ref = type_ref
 
 
 class DataTypeMappingSet(Element):

@@ -1,7 +1,7 @@
 from xml.etree.ElementTree import Element
 
 from autosar.model.base import Limit
-from autosar.model.datatype import PhysConstrs, InternalConstrs, DataConstrRule, DataConstr
+from autosar.model.data_type.datatype import PhysConstrs, InternalConstrs, DataConstrRule, DataConstr
 from autosar.model.enums import MonotonyEnum
 from autosar.parser.identifiable import IdentifiableParser
 from autosar.parser.parser_base import BasicParser, handler, multiple_with_check

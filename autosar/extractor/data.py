@@ -1,7 +1,7 @@
 from autosar.extractor.base import SystemElement
 from autosar.extractor.conversion import AnyConversion, LinearConversion
 from autosar.misc import HasRepr
-from autosar.model.datatype import BaseTypeEncoding
+from autosar.model.data_type.datatype import BaseTypeEncoding
 
 
 class Unit(HasRepr):
