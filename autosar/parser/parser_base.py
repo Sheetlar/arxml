@@ -195,7 +195,8 @@ class BaseParser(HasLogger):
         except ValueError:
             return None
 
-    def _parse_int_node(self, xml_elem: Element | None) -> int | None:
+    @staticmethod
+    def _parse_integer(text_value: str) -> int:
         def get_int_base() -> int:
             if text_value.startswith('0x'):
                 return 16
@@ -205,10 +206,22 @@ class BaseParser(HasLogger):
                 return 8
             return 10
 
+        return int(text_value.lower(), base=get_int_base())
+
+    def _parse_int_node(self, xml_elem: Element | None) -> int | None:
         text_value = self._parse_text_node(xml_elem)
         if text_value is None:
             return None
-        return int(text_value.lower(), base=get_int_base())
+        return self._parse_integer(text_value)
+
+    def _parse_str_int_node(self, xml_elem: Element | None) -> str | int | None:
+        text_value = self._parse_text_node(xml_elem)
+        if text_value is None:
+            return None
+        try:
+            return self._parse_integer(text_value)
+        except ValueError:
+            return text_value
 
     def _parse_float_node(self, xml_elem: Element | None) -> float | None:
         text_value = self._parse_text_node(xml_elem)

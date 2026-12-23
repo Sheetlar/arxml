@@ -46,10 +46,10 @@ class ValueBuilder(HasLogger):
             data_constraint = None
             variant_props = data_type.variant_props[0]
             if variant_props is not None:
-                if variant_props.data_constraint_ref is not None:
-                    data_constraint = ws.find(variant_props.data_constraint_ref)
+                if variant_props.data_constr_ref is not None:
+                    data_constraint = ws.find(variant_props.data_constr_ref)
                     if data_constraint is None:
-                        raise ValueError(f'{data_type.name}: Invalid DataConstraint reference: {variant_props.data_constraint_ref}')
+                        raise ValueError(f'{data_type.name}: Invalid DataConstraint reference: {variant_props.data_constr_ref}')
                 if variant_props.compu_method_ref is not None:
                     compu_method = ws.find(variant_props.compu_method_ref)
                     if compu_method is None:
@@ -109,8 +109,8 @@ class ValueBuilder(HasLogger):
                 if elem.name in init_value:
                     v = init_value[elem.name]
                     child_props = elem.variant_props[0]
-                    if child_props.implementation_type_ref is not None:
-                        child_type_ref = child_props.implementation_type_ref
+                    if child_props.implementation_data_type_ref is not None:
+                        child_type_ref = child_props.implementation_data_type_ref
                     else:
                         raise NotImplementedError(f'Could not deduce the type of element "{elem.name}"')
                     child_type = ws.find(child_type_ref)
@@ -150,7 +150,7 @@ class ValueBuilder(HasLogger):
             if len(init_value) < type_array_length:
                 self._logger.warning(f'{label}: Not enough array init values. Expected length={type_array_length}, got {len(init_value)} items')
             i = 0
-            child_type_ref = data_type.sub_elements[0].variant_props[0].implementation_type_ref
+            child_type_ref = data_type.sub_elements[0].variant_props[0].implementation_data_type_ref
             child_type = ws.find(child_type_ref)
             if child_type is None:
                 raise InvalidDataTypeRef(str(child_type_ref))

@@ -428,3 +428,33 @@ class GlobalTimeIcvVerificationEnum(ArEnum):
     ICV_NOT_VERIFIED = auto()
     ICV_IGNORED = auto()
     ICV_OPTIONAL = auto()
+
+
+class DisplayPresentationEnum(ArEnum):
+    PRESENTATION_CONTINUOUS = auto()
+    PRESENTATION_DISCRETE = auto()
+
+
+class SwCalibrationAccessEnum(ArEnum):
+    NOT_ACCESSIBLE = auto()
+    READ_ONLY = auto()
+    READ_WRITE = auto()
+
+
+class SwImplPolicyEnum(ArEnum):
+    CONST = auto()
+    FIXED = auto()
+    MEASUREMENT_POINT = auto()
+    QUEUED = auto()
+    STANDARD = auto()
+
+
+class ArraySizeSemanticsEnum(ArEnum):
+    FIXED_SIZE = auto()
+    VARIABLE_SIZE = auto()
+
+
+class ArraySizeHandlingEnum(ArEnum):
+    ALL_INDICES_DIFFERENT_ARRAY_SIZE = auto()
+    ALL_INDICES_SAME_ARRAY_SIZE = auto()
+    INHERITED_FROM_ARRAY_ELEMENT_TYPE_SIZE = auto()

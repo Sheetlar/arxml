@@ -616,13 +616,13 @@ class ImplementationDataTypeBase:
     @property
     def data_constraint_ref(self):
         if len(self.variant_props) > 0:
-            return self.variant_props[0].data_constraint_ref
+            return self.variant_props[0].data_constr_ref
         return None
 
     @property
     def implementation_type_ref(self):
         if len(self.variant_props) > 0:
-            return self.variant_props[0].implementation_type_ref
+            return self.variant_props[0].implementation_data_type_ref
         return None
 
     @property
@@ -785,7 +785,7 @@ class ApplicationDataType(Element):
     @property
     def data_constraint_ref(self):
         if len(self.variant_props) > 0:
-            return self.variant_props[0].data_constraint_ref
+            return self.variant_props[0].data_constr_ref
         return None
 
     @property

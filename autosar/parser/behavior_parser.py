@@ -943,7 +943,7 @@ class BehaviorParser(ElementParser):
             if xml_elem.tag == 'SW-DATA-DEF-PROPS':
                 variants = self.parse_sw_data_def_props(xml_elem)
                 if len(variants) > 0:
-                    sw_address_method_ref = variants[0].sw_address_method_ref
+                    sw_address_method_ref = variants[0].sw_addr_method_ref
                     sw_calibration_access = variants[0].sw_calibration_access
             elif xml_elem.tag == 'INIT-VALUE':
                 for xml_child in xml_elem.findall('./*'):

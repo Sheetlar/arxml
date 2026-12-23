@@ -408,7 +408,7 @@ class PortInterfacePackageParser(ElementParser):
         parameter = ParameterDataPrototype(name, type_ref, parent=parent, admin_data=admin_data)
         if props_variants is not None:
             parameter.sw_calibration_access = props_variants[0].sw_calibration_access
-            parameter.sw_address_method_ref = props_variants[0].sw_address_method_ref
+            parameter.sw_address_method_ref = props_variants[0].sw_addr_method_ref
         return parameter
 
     def parse_nv_data_interface(self, xml_root: Element, parent: ArObject | None = None) -> NvDataInterface | None:
