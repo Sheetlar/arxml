@@ -12,7 +12,7 @@ from autosar.model.system import System
 from autosar.parser.behavior_parser import BehaviorParser
 from autosar.parser.component_parser import ComponentTypeParser
 from autosar.parser.constant_parser import ConstantParser
-from autosar.parser.datatype_parser import DataTypeSemanticsParser, DataTypeUnitsParser
+from autosar.parser.data_type.datatype_parser import DataTypeSemanticsParser, DataTypeUnitsParser
 from autosar.parser.mode_parser import ModeDeclarationParser
 from autosar.parser.package_parser import PackageParser
 from autosar.parser.portinterface_parser import PortInterfacePackageParser, SoftwareAddressMethodParser

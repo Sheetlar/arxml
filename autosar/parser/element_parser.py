@@ -60,7 +60,11 @@ from autosar.parser.communication.signal import (
     SystemSignalParser,
     SystemSignalGroupParser,
 )
-from autosar.parser.datatype_parser import ImplementationDataTypeParser, SwBaseTypeParser
+from autosar.parser.data_type import (
+    DataConstrParser,
+    ImplementationDataTypeParser,
+    SwBaseTypeParser,
+)
 from autosar.parser.global_time.domain import GlobalTimeDomainParser
 from autosar.parser.parser_base import ParserSelector
 from autosar.parser.system.system_parser import SystemParser
@@ -81,6 +85,7 @@ E = TypeVar('E', bound=ArElement)
 
 
 class ElementParserSelector(ParserSelector[E]):
+    _not_implemented = {'SW-ADDR-METHOD', 'SW-RECORD-LAYOUT'}
     _tag_map = {
         'SYSTEM': SystemParser,
         'CAN-CLUSTER': CanClusterParser,
@@ -144,6 +149,7 @@ class ElementParserSelector(ParserSelector[E]):
         'COLLECTION': CollectionParser,
         'CONSTANT-SPECIFICATION': ConstantSpecificationParser,
         'GLOBAL-TIME-DOMAIN': GlobalTimeDomainParser,
+        'DATA-CONSTR': DataConstrParser,
         'IMPLEMENTATION-DATA-TYPE': ImplementationDataTypeParser,
         'SW-BASE-TYPE': SwBaseTypeParser,
     }

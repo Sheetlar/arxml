@@ -1,13 +1,21 @@
 import copy
+from dataclasses import dataclass
 from enum import StrEnum, auto
+from itertools import chain
 from typing import Iterable
 
-from autosar.misc import to_enum, RawStrEnum, force_not_none
+from autosar.misc import to_enum, RawStrEnum, force_not_none, filter_none
 from autosar.model.ar_object import ArObject
-from autosar.model.base import OldAdminData, DataConstraintError, InvalidDataTypeRef, Referrable, Identifiable
+from autosar.model.base import OldAdminData, InvalidDataTypeRef, Referrable, Identifiable, Limit, FloatLimit
 from autosar.model.compu import CompuScale
 from autosar.model.element import Element
-from autosar.model.enums import ByteOrderEnum, ArraySizeSemanticsEnum, ArraySizeHandlingEnum, ArrayImplPolicyEnum
+from autosar.model.enums import (
+    ByteOrderEnum,
+    ArraySizeSemanticsEnum,
+    ArraySizeHandlingEnum,
+    ArrayImplPolicyEnum,
+    MonotonyEnum,
+)
 from autosar.model.sw_def_props import SwDataDefPropsContent, SwDataDefProps
 
 
@@ -484,143 +492,54 @@ class CompuMethod(Element):
             self.phys_to_int = Computation()
 
 
-class ConstraintBase:
+@dataclass(repr=False)
+class PhysConstrs(ArObject):
+    lower_limit: Limit = FloatLimit('-inf')
+    upper_limit: Limit = FloatLimit('inf')
+    max_diff: int | float | None = None
+    max_gradient: int | float | None = None
+    monotony: MonotonyEnum | None = None
+    unit_ref: str | None = None
+
+
+@dataclass(repr=False)
+class InternalConstrs(ArObject):
+    lower_limit: Limit = FloatLimit('-inf')
+    upper_limit: Limit = FloatLimit('inf')
+    max_diff: int | float | None = None
+    max_gradient: int | float | None = None
+    monotony: MonotonyEnum | None = None
+
+
+@dataclass(repr=False)
+class DataConstrRule(ArObject):
+    constr_level: int | None = None
+    phys_constrs: PhysConstrs | None = None
+    internal_constrs: InternalConstrs | None = None
+
+
+class DataConstr(Element):
     def __init__(
             self,
-            lower_limit: int | float | str | None,
-            upper_limit: int | float | str | None,
-            lower_limit_type: str,
-            upper_limit_type: str,
+            data_constr_rules: Iterable[DataConstrRule] | None = None,
+            *args, **kwargs,
     ):
-        if lower_limit is not None:
-            if isinstance(lower_limit, str) and lower_limit != '-INF':
-                raise ValueError(f'Unknown lowerLimit: {lower_limit}')
-            self.lower_limit = lower_limit
-        if upper_limit is not None:
-            if isinstance(upper_limit, str) and upper_limit != 'INF':
-                raise ValueError(f'Unknown upperLimit: {upper_limit}')
-            self.upper_limit = upper_limit
-        if lower_limit_type == 'CLOSED' or lower_limit_type == 'OPEN':
-            self.lower_limit_type = lower_limit_type
-        else:
-            raise ValueError(lower_limit_type)
-        if upper_limit_type == 'CLOSED' or upper_limit_type == 'OPEN':
-            self.upper_limit_type = upper_limit_type
-        else:
-            raise ValueError(upper_limit_type)
-
-    def check_value(self, value: int | float):
-        if ((self.lower_limit_type == 'CLOSED') and (value < self.lower_limit)) or ((self.lower_limit_type == 'OPEN') and (value <= self.lower_limit)):
-            raise DataConstraintError(f'Value {value} outside lower data constraint ({self.lower_limit}) ')
-        if ((self.upper_limit_type == 'CLOSED') and (value > self.upper_limit)) or ((self.upper_limit_type == 'OPEN') and (value >= self.upper_limit)):
-            raise DataConstraintError(f'Value {value} outside upper data constraint ({self.upper_limit}) ')
-
-
-class InternalConstraint(ConstraintBase):
-    def __init__(
-            self,
-            lower_limit: int | float | str | None = None,
-            upper_limit: int | float | str | None = None,
-            lower_limit_type: str = 'CLOSED',
-            upper_limit_type: str = 'CLOSED',
-    ):
-        super().__init__(lower_limit, upper_limit, lower_limit_type, upper_limit_type)
-
-
-class PhysicalConstraint(ConstraintBase):
-    def __init__(
-            self,
-            lower_limit: int | float | str | None = None,
-            upper_limit: int | float | str | None = None,
-            lower_limit_type: str = 'CLOSED',
-            upper_limit_type: str = 'CLOSED',
-    ):
-        super().__init__(lower_limit, upper_limit, lower_limit_type, upper_limit_type)
-
-
-class DataConstraint(Element):
-    @staticmethod
-    def tag(*_):
-        return 'DATA-CONSTR'
-
-    def __init__(
-            self,
-            name,
-            rules: Iterable[dict[str, int | float | str]],
-            constraint_level: int | None = None,
-            parent: ArObject | None = None,
-            admin_data: OldAdminData | None = None,
-    ):
-        super().__init__(name, parent, admin_data)
-        self.level = constraint_level
-        self.rules: list[InternalConstraint | PhysicalConstraint] = []
-        for rule in rules:
-            if rule['type'] == 'internalConstraint':
-                self.rules.append(InternalConstraint(
-                    lower_limit=rule['lowerLimit'],
-                    upper_limit=rule['upperLimit'],
-                    lower_limit_type=rule['lowerLimitType'],
-                    upper_limit_type=rule['upperLimitType'],
-                ))
-            elif rule['type'] == 'physicalConstraint':
-                self.rules.append(PhysicalConstraint(
-                    lower_limit=rule['lowerLimit'],
-                    upper_limit=rule['upperLimit'],
-                    lower_limit_type=rule['lowerLimitType'],
-                    upper_limit_type=rule['upperLimitType'],
-                ))
-            else:
-                raise NotImplementedError
+        super().__init__(*args, **kwargs)
+        self.data_constr_rules = self.eval_children(data_constr_rules)
 
     @property
-    def constraint_level(self):
-        if self.level is None or isinstance(self.level, int):
-            return self.level
-        else:
-            raise ValueError(f'Unknown constraintLevel: {self.level}')
+    def lower_limit(self):  # TODO: Temporary implementation (semantically incorrect), to be removed
+        return min(filter_none(chain.from_iterable(
+            (r.phys_constrs, r.internal_constrs)
+            for r in self.data_constr_rules
+        )), key=lambda c: c.lower_limit).lower_limit
 
     @property
-    def lower_limit(self):
-        if len(self.rules) == 1:
-            return self.rules[0].lower_limit
-        else:
-            raise NotImplementedError('Only a single constraint rule supported')
-
-    @property
-    def upper_limit(self):
-        if len(self.rules) == 1:
-            return self.rules[0].upper_limit
-        else:
-            raise NotImplementedError('Only a single constraint rule supported')
-
-    @property
-    def lower_limit_type(self):
-        if len(self.rules) == 1:
-            return self.rules[0].lower_limit_type
-        else:
-            raise NotImplementedError('Only a single constraint rule supported')
-
-    @property
-    def upper_limit_type(self):
-        if len(self.rules) == 1:
-            return self.rules[0].upper_limit_type
-        else:
-            raise NotImplementedError('Only a single constraint rule supported')
-
-    def check_value(self, v: int | float):
-        if len(self.rules) == 1:
-            self.rules[0].check_value(v)
-        else:
-            raise NotImplementedError('Only a single rule constraint supported')
-
-    def find_by_type(self, constraint_type: str = 'internalConstraint'):
-        """
-        Returns the first constraint of the given constraint type (internalConstraint or physicalConstraint)
-        """
-        for rule in self.rules:
-            if (isinstance(rule, InternalConstraint) and constraint_type == 'internalConstraint') or (
-                    isinstance(rule, PhysicalConstraint) and constraint_type == 'physicalConstraint'):
-                return rule
+    def upper_limit(self):  # TODO: Temporary implementation (semantically incorrect), to be removed
+        return max(filter_none(chain.from_iterable(
+            (r.phys_constrs, r.internal_constrs)
+            for r in self.data_constr_rules
+        )), key=lambda c: c.upper_limit).upper_limit
 
 
 class ImplementationDataTypeCategory(RawStrEnum):

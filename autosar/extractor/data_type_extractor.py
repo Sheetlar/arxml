@@ -9,7 +9,7 @@ from autosar.model.datatype import (
     ApplicationRecordDataType,
     ApplicationArrayDataType,
     CompuMethod,
-    DataConstraint,
+    DataConstr,
 )
 from autosar.model.element import DataElement
 from autosar.extractor.common import (
@@ -99,7 +99,7 @@ class ExtractedDataType(HasLogger):
         else:
             if element_type.data_constraint_ref is None:
                 raise NotImplementedError
-            constraint: DataConstraint = self._ws.find(element_type.data_constraint_ref)
+            constraint: DataConstr = self._ws.find(element_type.data_constraint_ref)
             dtype = get_type_by_range(
                 constraint.lower_limit,
                 constraint.upper_limit,

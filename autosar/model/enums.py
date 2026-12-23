@@ -463,3 +463,13 @@ class ArraySizeHandlingEnum(ArEnum):
 class ArrayImplPolicyEnum(ArEnum):
     PAYLOAD_AS_ARRAY = auto()
     PAYLOAD_AS_POINTER_TO_ARRAY = auto()
+
+
+class MonotonyEnum(ArEnum):
+    DECREASING = auto()
+    INCREASING = auto()
+    MONOTONOUS = auto()
+    NO_MONOTONY = auto()
+    STRICTLY_DECREASING = auto()
+    STRICTLY_INCREASING = auto()
+    STRICT_MONOTONOUS = auto()
