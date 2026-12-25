@@ -26,10 +26,8 @@ class InstanceRefParser(BasicParser[IR]):
         super().__init__(*args, **kwargs)
         self._context_refs: list[str] = []
 
-    def _scan_element(self, xml_element: Element) -> dict[str, Any] | None:
-        kwargs = super()._scan_element(xml_element)
-        if kwargs is not None:
-            kwargs[self._context_refs_param_name] = self._context_refs
+    def _update_kwargs(self, kwargs: dict[str, Any]) -> dict[str, Any]:
+        kwargs[self._context_refs_param_name] = self._context_refs
         return kwargs
 
 
@@ -40,10 +38,8 @@ class InstanceRefParserMulti(BasicParser[IR]):
         super().__init__(*args, **kwargs)
         self._context_refs: dict[str, list[str]] = {n: [] for n in self._context_refs_param_name}
 
-    def _scan_element(self, xml_element: Element) -> dict[str, Any] | None:
-        kwargs = super()._scan_element(xml_element)
-        if kwargs is not None:
-            kwargs.update(self._context_refs)
+    def _update_kwargs(self, kwargs: dict[str, Any]) -> dict[str, Any]:
+        kwargs.update(self._context_refs)
         return kwargs
 
 

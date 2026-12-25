@@ -840,6 +840,9 @@ class BetterParser(BaseParser, ABC):
             self._logger.warning(f'Unhandled XML attributes in element {xml_element.tag}')
         return {}
 
+    def _update_kwargs(self, kwargs: dict[str, Any]) -> dict[str, Any]:
+        return kwargs
+
     def _scan_element(self, xml_element: Element) -> dict[str, Any] | None:
         element_kwargs = dict(filter(not_none, map(self._handle, xml_element)))
         attribute_kwargs = self._parse_attributes(xml_element)
@@ -853,7 +856,7 @@ class BetterParser(BaseParser, ABC):
             self._logger.warning(f'Unexpected tags in {xml_element.tag}: {self._tag_list(self._unexpected)}')
         if len(self._not_implemented) > 0:
             self._logger.warning(f'Element {xml_element.tag}: Parser not implemented for tags {self._tag_list(self._not_implemented)}')
-        return element_kwargs | attribute_kwargs
+        return self._update_kwargs(element_kwargs | attribute_kwargs)
 
     @abstractmethod
     def parse_element(self, xml_element: Element | None, parent: MaybeArObject = None) -> Any:

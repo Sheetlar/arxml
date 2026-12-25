@@ -21,10 +21,7 @@ class SpecialDataGroupParser(BasicParser[SpecialDataGroup]):
             self._missing_required.add('GID')
             return {}
 
-    def _scan_element(self, xml_element: Element) -> dict[str, Any] | None:
-        kwargs = super()._scan_element(xml_element)
-        if kwargs is None:
-            return None
+    def _update_kwargs(self, kwargs: dict[str, Any]) -> dict[str, Any]:
         kwargs['contents'] = self._sdg_contents
         return kwargs
 
