@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Self, Iterable
+from typing import Self, Iterable, Any
 
 from autosar.misc import NoAttr
 
@@ -65,10 +65,10 @@ class Interval:
     def __le__(self, other: Self) -> bool:
         return self.min <= other.min <= self.max < other.max
 
-    def __eq__(self, other: Self) -> bool:
+    def __eq__(self, other: Any) -> bool:
         return other.min == self.min and other.max == self.max
 
-    def __ne__(self, other: Self) -> bool:
+    def __ne__(self, other: Any) -> bool:
         return not self.__eq__(other)
 
     def __ge__(self, other: Self) -> bool:

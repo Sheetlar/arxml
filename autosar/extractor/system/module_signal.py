@@ -14,9 +14,10 @@ from autosar.extractor.conversion import (
 from autosar.extractor.data import Signal, DataType, Unit
 from autosar.extractor.system.extractor_base import AbstractExtractor, ArxmlExtractionError
 from autosar.misc import force_not_none as fnn, force_type as ft
-from autosar.model.compu import CompuScaleRationalFormula, CompuScaleConstantContents
-from autosar.model.data_type.datatype import SwBaseType, CompuMethod, Unit as ArUnit, BaseTypeEncoding
+from autosar.model.data_type.semantics import CompuScaleRationalFormula, CompuScaleConstantContents, Unit as ArUnit, CompuMethod, CompuMethodCategory
+from autosar.model.data_type.datatype import SwBaseType, BaseTypeEncoding
 from autosar.model.communication.signal import ISignal, SystemSignal, ISignalGroup
+from autosar.model.enums import DataTypePolicyEnum, ISignalTypeEnum
 
 
 class SignalExtractionModule(AbstractExtractor, ABC):
@@ -38,12 +39,12 @@ class SignalExtractionModule(AbstractExtractor, ABC):
         self._signals: list[Signal] = []
         for signal in signals:
             match signal.data_type_policy.lower():
-                case 'legacy' | 'override':
+                case DataTypePolicyEnum.LEGACY | DataTypePolicyEnum.OVERRIDE:
                     signal_name, dt, compu, unit = self._extract_simple_signal(signal)
-                case 'network-representation-from-com-spec':
+                case DataTypePolicyEnum.NETWORK_REPRESENTATION_FROM_COM_SPEC:
                     self._logger.warning(f'ComSpec is not supported, signal {signal.name} will be ignored')
                     continue
-                case 'transforming-i-signal':
+                case DataTypePolicyEnum.TRANSFORMING_I_SIGNAL:
                     self._logger.warning(f'ComSpec is not supported, signal {signal.name} will be ignored')
                     continue
                 case _:
@@ -78,7 +79,7 @@ class SignalExtractionModule(AbstractExtractor, ABC):
             declaration=base_type.native_declaration,
             size=fnn(base_type.base_type_size),
             encoding=ft(base_type.base_type_encoding, BaseTypeEncoding),
-            is_array=signal.i_signal_type.lower() == 'array',
+            is_array=signal.i_signal_type is ISignalTypeEnum.ARRAY,
         )
         conversion = self._extract_compu(compu)
         unit = self._extract_unit(unit_ref)
@@ -91,120 +92,122 @@ class SignalExtractionModule(AbstractExtractor, ABC):
         if unit is None:
             return None
         return Unit(
-            symbol=unit.display_name,
-            unit_factor=unit.factor,
-            unit_offset=unit.offset,
+            symbol=fnn(unit.display_name),
+            unit_factor=unit.factor_si_to_unit,
+            unit_offset=unit.offset_si_to_unit,
         )
 
     def _extract_compu(self, compu: CompuMethod) -> AnyConversion | None:
-        match compu.category:
-            case 'IDENTICAL':
+        if not isinstance(compu_cat := compu.category, CompuMethodCategory):
+            self._logger.warning(f'Unexpected CompuMethod category "{compu_cat}", defaulting to IDENTICAL')
+            return None
+        match compu_cat:
+            case CompuMethodCategory.IDENTICAL:
                 return None
-            case 'LINEAR':
-                c = compu.int_to_phys.elements[0]
+            case CompuMethodCategory.LINEAR:
+                c = fnn(compu.compu_internal_to_phys).compu_scales[0]
                 return LinearConversion(c.numerator / c.denominator, c.offset / c.denominator)
-            case 'SCALE_LINEAR':
+            case CompuMethodCategory.SCALE_LINEAR:
                 return NumericConversion((
                     ConversionInterval(
-                        min=scale.lower_limit,
-                        max=scale.upper_limit,
+                        min=fnn(scale.lower_limit).base(),
+                        max=fnn(scale.upper_limit).base(),
                         convertion=LinearConversion(scale.numerator / scale.denominator, scale.offset / scale.denominator),
                     )
-                    for scale in compu.int_to_phys.elements
+                    for scale in fnn(compu.compu_internal_to_phys).compu_scales
                 ))
-            case 'SCALE_LINEAR_AND_TEXTTABLE':
+            case CompuMethodCategory.SCALE_LINEAR_AND_TEXTTABLE:
                 return NumericAndMapConversion(
                     numeric_intervals=(
                         ConversionInterval(
-                            min=scale.lower_limit,
-                            max=scale.upper_limit,
+                            min=fnn(scale.lower_limit).base(),
+                            max=fnn(scale.upper_limit).base(),
                             convertion=LinearConversion(scale.numerator / scale.denominator, scale.offset / scale.denominator),
                         )
-                        for scale in compu.int_to_phys.elements
+                        for scale in fnn(compu.compu_internal_to_phys).compu_scales
                         if isinstance(scale.compu_scale_contents, CompuScaleRationalFormula)
                     ),
                     map_intervals=(
                         ConversionInterval(
-                            min=scale.lower_limit,
-                            max=scale.upper_limit,
+                            min=fnn(scale.lower_limit).base(),
+                            max=fnn(scale.upper_limit).base(),
                             convertion=ConstantConversion(scale.text_value),
                         )
-                        for scale in compu.int_to_phys.elements
+                        for scale in fnn(compu.compu_internal_to_phys).compu_scales
                         if isinstance(scale.compu_scale_contents, CompuScaleConstantContents)
                     ),
                 )
-            case 'RAT_FUNC':
-                c = compu.int_to_phys.elements[0]
+            case CompuMethodCategory.RAT_FUNC:
+                c = fnn(compu.compu_internal_to_phys).compu_scales[0]
                 return RationalConversion(
-                    c.compu_scale_contents.compu_rational_coeffs.compu_numerator.vs,
-                    c.compu_scale_contents.compu_rational_coeffs.compu_denominator.vs,
+                    fnn(c.compu_scale_contents).compu_rational_coeffs.compu_numerator.vs,
+                    fnn(c.compu_scale_contents).compu_rational_coeffs.compu_denominator.vs,
                 )
-            case 'SCALE_RAT_FUNC':
+            case CompuMethodCategory.SCALE_RAT_FUNC:
                 return NumericConversion((
                     ConversionInterval(
-                        min=scale.lower_limit,
-                        max=scale.upper_limit,
+                        min=fnn(scale.lower_limit).base(),
+                        max=fnn(scale.upper_limit).base(),
                         convertion=RationalConversion(
-                            scale.compu_scale_contents.compu_rational_coeffs.compu_numerator.vs,
-                            scale.compu_scale_contents.compu_rational_coeffs.compu_denominator.vs,
+                            fnn(fnn(scale.compu_scale_contents.compu_rational_coeffs).compu_numerator).vs,
+                            fnn(fnn(scale.compu_scale_contents.compu_rational_coeffs).compu_denominator).vs,
                         )
                     )
-                    for scale in compu.int_to_phys.elements
+                    for scale in fnn(compu.compu_internal_to_phys).compu_scales
+                    if isinstance(scale.compu_scale_contents, CompuScaleRationalFormula)
                 ))
-            case 'SCALE_RATIONAL_AND_TEXTTABLE':
+            case CompuMethodCategory.SCALE_RATIONAL_AND_TEXTTABLE:
                 return NumericAndMapConversion(
                     numeric_intervals=(
                         ConversionInterval(
-                            min=scale.lower_limit,
-                            max=scale.upper_limit,
+                            min=fnn(scale.lower_limit).base(),
+                            max=fnn(scale.upper_limit).base(),
                             convertion=RationalConversion(
                                 fnn(fnn(fnn(scale.compu_scale_contents.compu_rational_coeffs).compu_numerator).vs),
                                 fnn(fnn(fnn(scale.compu_scale_contents.compu_rational_coeffs).compu_denominator).vs),
                             )
                         )
-                        for scale in compu.int_to_phys.elements
+                        for scale in fnn(compu.compu_internal_to_phys).compu_scales
                         if isinstance(scale.compu_scale_contents, CompuScaleRationalFormula)
                     ),
                     map_intervals=(
                         ConversionInterval(
-                            min=scale.lower_limit,
-                            max=scale.upper_limit,
+                            min=fnn(scale.lower_limit).base(),
+                            max=fnn(scale.upper_limit).base(),
                             convertion=ConstantConversion(scale.text_value),
                         )
-                        for scale in compu.int_to_phys.elements
+                        for scale in fnn(compu.compu_internal_to_phys).compu_scales
                         if isinstance(scale.compu_scale_contents, CompuScaleConstantContents)
                     ),
                 )
-            case 'TEXTTABLE':
+            case CompuMethodCategory.TEXTTABLE:
                 return MapConversion((
                     ConversionInterval(
-                        min=scale.lower_limit,
-                        max=scale.upper_limit,
+                        min=fnn(scale.lower_limit).base(),
+                        max=fnn(scale.upper_limit).base(),
                         convertion=ConstantConversion(scale.text_value),
                     )
-                    for scale in compu.int_to_phys.elements
+                    for scale in fnn(compu.compu_internal_to_phys).compu_scales
                 ))
-            case 'TAB_NOINTP':
+            case CompuMethodCategory.TAB_NOINTP:
                 return MapConversion((
                     ConversionInterval(
-                        min=scale.lower_limit,
-                        max=scale.upper_limit,
-                        convertion=ConstantConversion(scale.compu_scale_contents.compu_const.compu_const_content_type.v),
+                        min=fnn(scale.lower_limit).base(),
+                        max=fnn(scale.upper_limit).base(),
+                        convertion=ConstantConversion(fnn(scale.compu_scale_contents.compu_const).content.v),
                     )
-                    for scale in compu.int_to_phys.elements
+                    for scale in fnn(compu.compu_internal_to_phys).compu_scales
+                    if isinstance(scale.compu_scale_contents, CompuScaleConstantContents)
                 ))
-            case 'BITFIELD_TEXTTABLE':
+            case CompuMethodCategory.BITFIELD_TEXTTABLE:
                 return BitfieldConversion((
                     (
-                        scale.mask,
+                        fnn(scale.mask),
                         ConversionInterval(
-                            min=scale.lower_limit,
-                            max=scale.upper_limit,
+                            min=fnn(scale.lower_limit).base(),
+                            max=fnn(scale.upper_limit).base(),
                             convertion=ConstantConversion(scale.text_value),
                         ),
                     )
-                    for scale in compu.int_to_phys.elements
+                    for scale in fnn(compu.compu_internal_to_phys).compu_scales
                 ))
-            case _:
-                self._logger.warning(f'Unexpected CompuMethod category "{compu.category}", defaulting to IDENTICAL')
-                return None

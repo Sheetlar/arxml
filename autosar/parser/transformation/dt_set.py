@@ -1,6 +1,6 @@
 from xml.etree.ElementTree import Element
 
-from autosar.model.compu import CompuScale
+from autosar.model.data_type.semantics import CompuScale
 from autosar.model.enums import TransformerClassEnum, DataTransformationKindEnum
 from autosar.model.transformation.sets import (
     BufferProperties,
@@ -9,7 +9,7 @@ from autosar.model.transformation.sets import (
     DataTransformation,
     DataTransformationSet,
 )
-from autosar.parser.compu_parser import CompuParser
+from autosar.parser.data_type.semantics import CompuScaleParser
 from autosar.parser.identifiable import IdentifiableParser
 from autosar.parser.parser_base import handler, multiple_with_check, multiple, BasicParser
 from autosar.parser.transformation.description import TransformationDescriptionParserSelector
@@ -32,8 +32,8 @@ class BufferPropertiesParser(BasicParser[BufferProperties]):
 
     @handler('BUFFER-COMPUTATION')
     def _parse_buffer_computation(self, xml_element: Element) -> CompuScale | None:
-        parser = CompuParser()  # TODO: Temporary solution until new parser implemented
-        return parser.parse_compu_scale(xml_element)
+        parser = CompuScaleParser()
+        return parser.parse_element(xml_element)
 
 
 class TransformationTechnologyParser(IdentifiableParser[TransformationTechnology]):

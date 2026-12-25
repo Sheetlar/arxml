@@ -1,7 +1,7 @@
 import re
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Iterable, TYPE_CHECKING, Any
+from typing import Iterable, TYPE_CHECKING, Any, TypeVar, Generic
 from xml.etree.ElementTree import Element
 
 from autosar.misc import to_enum
@@ -14,18 +14,24 @@ if TYPE_CHECKING:
     from autosar.model.element import Element as ArElement
 
 p_version = re.compile(r"(\d+)\.(\d+)\.(\d+)")
+N = TypeVar('N', int, float)
 
 
-class Limit:
+class Limit(Generic[N]):
     interval_type: str = IntervalTypeEnum.CLOSED
 
+    def base(self) -> N:
+        raise NotImplementedError
 
-class FloatLimit(float, Limit):
-    pass
+
+class FloatLimit(float, Limit[float]):
+    def base(self) -> N:
+        return float(self)
 
 
-class IntLimit(int, Limit):
-    pass
+class IntLimit(int, Limit[int]):
+    def base(self) -> N:
+        return int(self)
 
 
 class LangStr(str):

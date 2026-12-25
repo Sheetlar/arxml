@@ -61,6 +61,9 @@ from autosar.parser.communication.signal import (
     SystemSignalGroupParser,
 )
 from autosar.parser.data_type import (
+    CompuMethodParser,
+    PhysicalDimensionParser,
+    UnitParser,
     DataConstrParser,
     ImplementationDataTypeParser,
     SwBaseTypeParser,
@@ -152,6 +155,9 @@ class ElementParserSelector(ParserSelector[E]):
         'COLLECTION': CollectionParser,
         'CONSTANT-SPECIFICATION': ConstantSpecificationParser,
         'GLOBAL-TIME-DOMAIN': GlobalTimeDomainParser,
+        'COMPU-METHOD': CompuMethodParser,
+        'PHYSICAL-DIMENSION': PhysicalDimensionParser,
+        'UNIT': UnitParser,
         'DATA-CONSTR': DataConstrParser,
         'IMPLEMENTATION-DATA-TYPE': ImplementationDataTypeParser,
         'SW-BASE-TYPE': SwBaseTypeParser,

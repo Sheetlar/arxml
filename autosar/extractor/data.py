@@ -42,7 +42,7 @@ class DataType(HasRepr):
 class Signal(SystemElement):
     _repr_attrs = ('bit_length',)
 
-    def __init__(
+    def __init__(  # type: ignore[init-new-signature]
             self,
             bit_length: int,
             dtype: DataType | None = None,

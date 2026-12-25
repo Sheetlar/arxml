@@ -2,6 +2,13 @@ from typing import Callable, TypeVar
 from xml.etree.ElementTree import Element
 
 from autosar.model.ar_object import ArObject
+from autosar.model.data_type.application import (
+    ApplicationArrayElement,
+    ApplicationRecordElement,
+    ApplicationPrimitiveDataType,
+    ApplicationArrayDataType,
+    ApplicationRecordDataType,
+)
 from autosar.model.data_type.datatype import (
     ImplementationProps,
     SymbolProps,
@@ -20,13 +27,7 @@ from autosar.model.data_type.datatype import (
     DataTypeMappingSet,
     DataTypeMap,
     ModeRequestTypeMap,
-    CompuMethod,
-    Computation,
-    Unit,
-    BufferProperties,
-    BufferComputation,
 )
-from autosar.model.data_type.application import ApplicationArrayElement, ApplicationRecordElement, ApplicationPrimitiveDataType, ApplicationArrayDataType, ApplicationRecordDataType
 from autosar.model.element import Element as ArElement
 from autosar.model.enums import (
     ByteOrderEnum,
@@ -35,9 +36,8 @@ from autosar.model.enums import (
     ArrayImplPolicyEnum,
 )
 from autosar.model.sw_def_props import SwDataDefProps
-from autosar.parser.compu_parser import CompuParser
-from autosar.parser.parser_base import ElementParser
 from autosar.parser.identifiable import IdentifiableParser, ReferrableParser
+from autosar.parser.parser_base import ElementParser
 from autosar.parser.parser_base import (
     handler,
     multiple_with_check,
@@ -603,141 +603,3 @@ class OldDataTypeParser(ElementParser):
             else:
                 self._logger.warning(f'Unexpected tag: {xml_elem.tag}')
         return ModeRequestTypeMap(mode_declaration_group_ref, implementation_data_type_ref)
-
-
-class DataTypeSemanticsParser(ElementParser, CompuParser):
-    def get_supported_tags(self):
-        return ['COMPU-METHOD']
-
-    def parse_element(self, xml_element: Element, parent: ArObject | None = None) -> CompuMethod | None:
-        if xml_element.tag == 'COMPU-METHOD':
-            return self._parse_compu_method_xml(xml_element, parent)
-        return None
-
-    def _parse_compu_method_xml(self, xml_root: Element, parent: ArObject | None = None) -> CompuMethod:
-        assert (xml_root.tag == 'COMPU-METHOD')
-        compu_internal_to_phys = None
-        compu_phys_to_internal = None
-        unit_ref = None
-        self.push()
-        for xml_elem in xml_root.findall('./*'):
-            if xml_elem.tag == 'COMPU-INTERNAL-TO-PHYS':
-                compu_internal_to_phys = self._parse_computation_xml(xml_elem)
-                assert (compu_internal_to_phys is not None)
-            elif xml_elem.tag == 'COMPU-PHYS-TO-INTERNAL':
-                compu_phys_to_internal = self._parse_computation_xml(xml_elem)
-                assert (compu_phys_to_internal is not None)
-            elif xml_elem.tag == 'UNIT-REF':
-                unit_ref = self._parse_text_node(xml_elem)
-            else:
-                self.default_handler(xml_elem)
-        compu_method = CompuMethod(
-            self.name,
-            False,
-            False,
-            unit_ref,
-            self.category,
-            parent,
-            self.admin_data,
-        )
-        self.pop(compu_method)
-        if compu_internal_to_phys is not None:
-            compu_method.int_to_phys = compu_internal_to_phys
-        if compu_phys_to_internal is not None:
-            compu_method.phys_to_int = compu_phys_to_internal
-        return compu_method
-
-    def _parse_computation_xml(self, xml_root: Element) -> Computation:
-        assert (xml_root.tag == 'COMPU-INTERNAL-TO-PHYS') or (xml_root.tag == 'COMPU-PHYS-TO-INTERNAL')
-        computation = Computation()
-        for xml_elem in xml_root.findall('./*'):
-            if xml_elem.tag == 'COMPU-SCALES':
-                for compu_scale_xml in xml_elem.findall('COMPU-SCALE'):
-                    compu_scale = self.parse_compu_scale(compu_scale_xml)
-                    computation.elements.append(compu_scale)
-            elif xml_elem.tag == 'COMPU-DEFAULT-VALUE':
-                for xml_child in xml_elem.findall('./*'):
-                    if xml_child.tag == 'V':
-                        computation.default_value = self._parse_number_node(xml_child)
-                        break
-                    elif xml_child.tag == 'VT':
-                        computation.default_value = self._parse_text_node(xml_child)
-                        break
-                    elif xml_child.tag == 'VF':
-                        computation.default_value = self._parse_number_node(xml_child)
-                        break
-                    else:
-                        self._logger.warning(f'Unexpected tag: {xml_child.tag}')
-            else:
-                self._logger.warning(f'Unexpected tag: {xml_elem.tag}')
-        return computation
-
-
-class DataTypeUnitsParser(ElementParser):
-    def get_supported_tags(self):
-        return ['UNIT']
-
-    def parse_element(self, xml_element: Element, parent: ArObject | None = None) -> Unit | None:
-        if xml_element.tag == 'UNIT':
-            return self._parse_unit(xml_element, parent)
-        return None
-
-    def _parse_unit(self, xml_root: Element, parent: ArObject | None = None) -> Unit:
-        assert (xml_root.tag == 'UNIT')
-        factor = None
-        offset = None
-        name = self._parse_text_node(xml_root.find("./SHORT-NAME"))
-        display_name = self._parse_text_node(xml_root.find("./DISPLAY-NAME"))
-        if self.version >= 4.0:
-            factor = self._parse_number_node(xml_root.find("./FACTOR-SI-TO-UNIT"))
-            offset = self._parse_number_node(xml_root.find("./OFFSET-SI-TO-UNIT"))
-        return Unit(name, display_name, factor, offset, parent)
-
-
-class BufferPropertiesParser(ElementParser):  # TODO: Never used
-    def get_supported_tags(self):
-        return ['BUFFER-PROPERTIES']
-
-    def parse_element(self, xml_element: Element, *_) -> BufferProperties | None:
-        if xml_element.tag == 'BUFFER-PROPERTIES':
-            return self._parse_buffer_props(xml_element)
-        return None
-
-    def _parse_buffer_props(self, xml_elem: Element) -> BufferProperties:
-        computation = None
-        header_len = 0
-        in_place = False
-        for child_elem in xml_elem.findall('./*'):
-            match child_elem.tag:
-                case 'BUFFER-COMPUTATION':
-                    computation = self._parse_buffer_computation(child_elem)
-                case 'HEADER-LENGTH':
-                    raw_hdr_len = self._parse_int_node(child_elem)
-                    if raw_hdr_len is not None:
-                        header_len = raw_hdr_len
-                case 'IN-PLACE':
-                    in_place = self._parse_boolean_node(child_elem)
-                case _:
-                    self._logger.warning(f'Unexpected tag: {child_elem.tag}')
-        props = BufferProperties(
-            buffer_computation=computation,
-            header_length=header_len,
-            in_place=in_place,
-        )
-        return props
-
-    def _parse_buffer_computation(self, xml_elem: Element) -> BufferComputation:
-        try:
-            offset_elem, numerator_elem = xml_elem.findall('./COMPU-NUMERATOR/V')
-            offset = self._parse_int_node(offset_elem)
-            numerator = self._parse_number_node(numerator_elem)
-        except ValueError:
-            offset = None
-            numerator = None
-        denominator = self._parse_int_node(xml_elem.find('./COMPU-DENOMINATOR/V'))
-        computation = BufferComputation(
-            offset=offset,
-            numerator=numerator,
-            denominator=denominator,
-        )
-        return computation

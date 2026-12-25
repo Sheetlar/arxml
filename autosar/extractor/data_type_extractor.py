@@ -1,10 +1,9 @@
 from typing import Iterable
 
-from autosar.model.compu import CompuScaleConstantContents, CompuConstTextContent
+from autosar.model.data_type.semantics import CompuScaleConstantContents, CompuConstTextContent, CompuMethod
 from autosar.model.transformation.sets import TransformationTechnology
 from autosar.model.transformation.e2e import EndToEndTransformationDescription
 from autosar.model.data_type.datatype import (
-    CompuMethod,
     DataConstr,
 )
 from autosar.model.data_type.application import ApplicationDataType, ApplicationPrimitiveDataType, ApplicationArrayDataType, ApplicationRecordDataType

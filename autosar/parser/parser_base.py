@@ -590,6 +590,7 @@ class HandlerSpecs:
     param: str | None
     alt_tags: tuple[str, ...] = ()
     required: bool = False
+    multi: bool = False
 
     @property
     def all_supported_tags(self):
@@ -605,17 +606,24 @@ class HandlerMethod(Protocol[R]):
         ...
 
 
-def handler(tag: str, *alt_tags: str, param: str | None = None, required: bool = False):
+def handler(
+        tag: str,
+        *alt_tags: str,
+        param: str | None = None,
+        required: bool = False,
+        multi: bool = False,
+):
     """
     Handler definition for the specified tag.
     :param tag: Tag to be handled
     :param alt_tags: Other possible tags that refer to the same element
     :param param: Target class parameter the result should be passed as.
     :param required: Mark the tag as required. If not present an error will be reported.
+    :param multi: Creates handler for tags that can occur multiple times (no wrapper element).
     :return: Processed element
     """
     def decorator(func: Callable[[Any], R | None]) -> Callable[[Any], R | None]:
-        func.specs = HandlerSpecs(tag, param, alt_tags, required)
+        func.specs = HandlerSpecs(tag, param, alt_tags, required, multi)
         return func
 
     if param is None:
@@ -785,6 +793,11 @@ class BetterParser(BaseParser, ABC):
             for h in self._handlers.values()
             if h.specs.required
         }
+        self._multi: dict[str, list[Any]] = {  # type: ignore[bad-assignment]
+            h.specs.param: []
+            for h in self._handlers.values()
+            if h.specs.multi and h.specs.param is not None
+        }
         self._unexpected = set()
         self._not_implemented = set()
         self._invalid = set()
@@ -826,10 +839,13 @@ class BetterParser(BaseParser, ABC):
         except NameError:
             self._handle_unknown(xml_element)
             return None
-        if result is Skip:
-            return None
         if element_handler.specs.required:
             self._missing_required.remove(xml_element.tag)
+        if element_handler.specs.multi:
+            self._multi[element_handler.specs.param].append(result)
+            return None
+        if result is Skip:
+            return None
         return element_handler.specs.param, result
 
     def _handle_unknown(self, xml_element: Element) -> None:
@@ -846,6 +862,7 @@ class BetterParser(BaseParser, ABC):
     def _scan_element(self, xml_element: Element) -> dict[str, Any] | None:
         element_kwargs = dict(filter(not_none, map(self._handle, xml_element)))
         attribute_kwargs = self._parse_attributes(xml_element)
+        multi_kwargs = {p: v for p, v in self._multi.items() if len(v) > 0}
         if len(self._missing_required) > 0:
             self._logger.error(f'Element {xml_element.tag} will be ignored, missing required tags: {self._tag_list(self._missing_required)}')
             return None
@@ -856,7 +873,7 @@ class BetterParser(BaseParser, ABC):
             self._logger.warning(f'Unexpected tags in {xml_element.tag}: {self._tag_list(self._unexpected)}')
         if len(self._not_implemented) > 0:
             self._logger.warning(f'Element {xml_element.tag}: Parser not implemented for tags {self._tag_list(self._not_implemented)}')
-        return self._update_kwargs(element_kwargs | attribute_kwargs)
+        return self._update_kwargs(element_kwargs | attribute_kwargs | multi_kwargs)
 
     @abstractmethod
     def parse_element(self, xml_element: Element | None, parent: MaybeArObject = None) -> Any:

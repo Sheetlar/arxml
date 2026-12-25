@@ -3,7 +3,7 @@ from typing import TypeVar, Iterable
 
 from autosar.model.ar_object import ArObject
 from autosar.model.base import Describable, Identifiable
-from autosar.model.compu import CompuScale
+from autosar.model.data_type.semantics import CompuScale
 from autosar.model.element import Element
 from autosar.model.enums import DataTransformationKindEnum, TransformerClassEnum
 

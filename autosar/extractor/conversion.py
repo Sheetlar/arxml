@@ -101,7 +101,7 @@ class NumericConversion(ScaledConversion):
             for iv1, iv2 in zip(self.numeric_intervals, self.numeric_intervals[1:]):
                 mid_point = (iv1.max + iv2.min) / 2
                 iv1.max = mid_point
-                iv2.min - mid_point
+                iv2.min = mid_point
 
 
 class MapConversion(ScaledConversion):
